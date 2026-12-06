@@ -1,0 +1,22 @@
+<!doctype html><html lang="@@LANG@@"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>@@TITLE@@ — 3D</title>
+<style>html,body{margin:0;height:100%;background:#f1f4f8;font:16px system-ui,Arial,sans-serif;color:#475569}
+#w3d-pre{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#w3d-pre small{display:block;max-width:420px;margin-top:14px;font-size:14px;line-height:1.45;color:#b45309}
+#w3d-pre small.late{opacity:0;animation:w3dl 0s 10s forwards}@keyframes w3dl{to{opacity:1}}</style>
+<script>
+/* Сторожовий таймер: якщо за 9 с перегляд не запустився — пояснення й діагностика НА ЕКРАНІ (для вбудованих переглядачів месенджерів). Працює, лише якщо скрипти взагалі виконуються. */
+(function () {
+  setTimeout(function () {
+    if (window.__w3dReady) return;
+    var p = document.getElementById('w3d-pre'); if (!p) return;
+    var ua = ''; try { ua = (navigator.userAgent.match(/(iPhone OS|CPU OS|Android) [\d_.]+/) || [''])[0]; } catch (e) { }
+    var d = document.createElement('div');
+    d.style.cssText = 'max-width:420px;margin-top:16px;font-size:13px;line-height:1.45;color:#b45309';
+    d.textContent = 'Перегляд ще не запустився. Якщо так лишається — файл завантажено не повністю або цей переглядач його обмежує: відкрийте файл через WhatsApp, у Safari/Chrome або на комп’ютері. '
+      + '[three: ' + (window.THREE ? 'так' : 'ні') + ', перегляд: ' + (window.W3D ? 'так' : 'ні') + ', дані: ' + (document.getElementById('w3d-data') ? 'так' : 'ні') + ', ' + ua + ']';
+    p.appendChild(d);
+  }, 9000);
+})();
+</script></head><body>
+<div id="w3d-pre">Завантаження…<noscript><small>Цей перегляд не запускає скрипти — 3D тут не працює. Відкрийте файл через WhatsApp або в застосунку з підтримкою HTML (наприклад Documents by Readdle), або на комп’ютері.</small></noscript><small class="late">Якщо цей напис не зникає — цей перегляд (Швидкий перегляд iPhone у «Файлах»/Telegram) не запускає скрипти, і 3D тут не працює. Відкрийте файл через WhatsApp або в застосунку з підтримкою HTML (наприклад Documents by Readdle), або на комп’ютері.</small></div>
+<script>@@THREE@@</script><script>@@VIEWER@@</script><script id="w3d-data" type="application/octet-stream" data-gz="@@GZ@@">@@DATA@@</script><script>W3D.boot();</script></body></html>

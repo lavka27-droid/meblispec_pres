@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7.2",
+  "version": "1.0.8",
   "files": [
     {
       "path": "meblispec_pres.rb",
@@ -18,8 +18,20 @@
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/drawing/main.rbe"
     },
     {
+      "path": "meblispec_pres/engines/blum_kin.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/engines/blum_kin.js"
+    },
+    {
+      "path": "meblispec_pres/engines/blum_kin_data.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/engines/blum_kin_data.js"
+    },
+    {
       "path": "meblispec_pres/engines/pres_engine.js",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/engines/pres_engine.js"
+    },
+    {
+      "path": "meblispec_pres/engines/pres_render.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/engines/pres_render.js"
     },
     {
       "path": "meblispec_pres/frame_catalog.json",
@@ -36,6 +48,34 @@
     {
       "path": "meblispec_pres/handle_tool.rbe",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/handle_tool.rbe"
+    },
+    {
+      "path": "meblispec_pres/help/h_doc_form.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_doc_form.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_layout.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_layout.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_sheet_here.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_sheet_here.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_sheet_tpl.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_sheet_tpl.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_tables.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_tables.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_tpl_bar.png",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_tpl_bar.png"
+    },
+    {
+      "path": "meblispec_pres/help/h_window.jpg",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/help/h_window.jpg"
     },
     {
       "path": "meblispec_pres/icon_frame.svg",
@@ -60,6 +100,10 @@
     {
       "path": "meblispec_pres/icon_pres.svg",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/icon_pres.svg"
+    },
+    {
+      "path": "meblispec_pres/lang.rbe",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/lang.rbe"
     },
     {
       "path": "meblispec_pres/licenses.json",
@@ -118,6 +162,10 @@
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/core.js"
     },
     {
+      "path": "meblispec_pres/shared/doc_kits.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/doc_kits.js"
+    },
+    {
       "path": "meblispec_pres/shared/drill_sheet.js",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/drill_sheet.js"
     },
@@ -128,6 +176,18 @@
     {
       "path": "meblispec_pres/shared/fonts/ISOCPEUR.ttf",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/fonts/ISOCPEUR.ttf"
+    },
+    {
+      "path": "meblispec_pres/shared/free_windows.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/free_windows.js"
+    },
+    {
+      "path": "meblispec_pres/shared/help_en.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/help_en.js"
+    },
+    {
+      "path": "meblispec_pres/shared/help_quick.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/help_quick.js"
     },
     {
       "path": "meblispec_pres/shared/html2canvas.min.js",
@@ -142,16 +202,44 @@
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/lang.js"
     },
     {
-      "path": "meblispec_pres/shared/ms_hotfix.js",
-      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/ms_hotfix.js"
+      "path": "meblispec_pres/shared/lang_en_more.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/lang_en_more.js"
+    },
+    {
+      "path": "meblispec_pres/shared/lang_ruby_en.json",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/lang_ruby_en.json"
+    },
+    {
+      "path": "meblispec_pres/shared/LICENSE-three.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/LICENSE-three.txt"
+    },
+    {
+      "path": "meblispec_pres/shared/LineMaterial.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/LineMaterial.js"
+    },
+    {
+      "path": "meblispec_pres/shared/LineSegments2.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/LineSegments2.js"
+    },
+    {
+      "path": "meblispec_pres/shared/LineSegmentsGeometry.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/LineSegmentsGeometry.js"
     },
     {
       "path": "meblispec_pres/shared/ms_modal.js",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/ms_modal.js"
     },
     {
+      "path": "meblispec_pres/shared/mxb3d_viewer_tpl.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/mxb3d_viewer_tpl.js"
+    },
+    {
       "path": "meblispec_pres/shared/nat_samples.js",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/nat_samples.js"
+    },
+    {
+      "path": "meblispec_pres/shared/OrbitControls.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/OrbitControls.js"
     },
     {
       "path": "meblispec_pres/shared/part_drawing_engine.js",
@@ -170,16 +258,100 @@
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/three.min.js"
     },
     {
+      "path": "meblispec_pres/shared/view_strips.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/view_strips.js"
+    },
+    {
+      "path": "meblispec_pres/shared/web3d_export.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/web3d_export.js"
+    },
+    {
+      "path": "meblispec_pres/shared/web3d_pack.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/web3d_pack.js"
+    },
+    {
+      "path": "meblispec_pres/shared/web3d_shell.html",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/web3d_shell.html"
+    },
+    {
+      "path": "meblispec_pres/shared/web3d_viewer.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/shared/web3d_viewer.js"
+    },
+    {
       "path": "meblispec_pres/ui_loader.rbe",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/ui_loader.rbe"
     },
     {
       "path": "meblispec_pres/updater.rbe",
       "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/updater.rbe"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-float16.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-float16.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-manifold.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-manifold.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-oidn-web.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-oidn-web.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-oidn-weights.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-oidn-weights.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-three.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-three.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-three-gpu-pathtracer.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-three-gpu-pathtracer.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/LICENSE-three-mesh-bvh.txt",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/LICENSE-three-mesh-bvh.txt"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/manifold.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/manifold.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/manifold.wasm",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/manifold.wasm"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/oidn.module.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/oidn.module.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/rt_hdr_alb_nrm.tza",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/rt_hdr_alb_nrm.tza"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/three.core.min.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/three.core.min.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/three.module.min.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/three.module.min.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/three-gpu-pathtracer.module.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/three-gpu-pathtracer.module.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/three-mesh-bvh.module.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/three-mesh-bvh.module.js"
+    },
+    {
+      "path": "meblispec_pres/vendor/render/three-pass.module.js",
+      "url": "https://raw.githubusercontent.com/lavka27-droid/meblispec_pres/main/meblispec_pres/vendor/render/three-pass.module.js"
     }
   ],
   "signed": {
-    "payload": "{\"plugin\":\"meblispec_pres\",\"kind\":\"update\",\"version\":\"1.0.7.2\",\"ts\":1795473671,\"files\":[{\"path\":\"meblispec_pres.rb\",\"sha256\":\"8c190410dce9d36f3f0438199f092e160df0c6b456eddf8bd20307ea72007ffe\",\"size\":468},{\"path\":\"meblispec_pres/collector.rbe\",\"sha256\":\"e81fbb14413dade57f96b3f48a468ce67209367f3a8c3bf34d949179c66f6306\",\"size\":156598},{\"path\":\"meblispec_pres/drawing/icons/icon_k.svg\",\"sha256\":\"c0fdd77851a78d3eba83c95ac564553ff2d72a300d5e2b9c872e21e5b6dcc01a\",\"size\":441},{\"path\":\"meblispec_pres/drawing/main.rbe\",\"sha256\":\"49902ab72c59d9b5e5507d0c7c47d61c0ed34cc83e849d5fbba04eba8ac72c2b\",\"size\":218918},{\"path\":\"meblispec_pres/engines/pres_engine.js\",\"sha256\":\"7e110ba21217166a61972c29e52e41f4bb0843876bec5b99f250541281caf424\",\"size\":2234698},{\"path\":\"meblispec_pres/frame_catalog.json\",\"sha256\":\"23969043587df0a95bb6875bd25ad8937d9006579bf007382314ecbc529364f5\",\"size\":14956},{\"path\":\"meblispec_pres/frame_facade.html\",\"sha256\":\"a106fd27329bbab8b14a632dbe48ff3be7ff4bdf994b0d693dc30ac8fbf534d2\",\"size\":23908},{\"path\":\"meblispec_pres/frame_facade.rbe\",\"sha256\":\"3e3c1c01ba98a77e3e14ddbb19bd04ad2ff1db52b25ee946d509737e988f17e8\",\"size\":16006},{\"path\":\"meblispec_pres/handle_tool.rbe\",\"sha256\":\"7ba6b736cfe7467809513139105f9027c41270d4cb91436147a193ac8e9232f4\",\"size\":23430},{\"path\":\"meblispec_pres/icon_frame.svg\",\"sha256\":\"9de62f45f0163fc1e394e7fda62afcb654b5e377c3133fd45e205b6abe2a3c19\",\"size\":398},{\"path\":\"meblispec_pres/icon_handle.svg\",\"sha256\":\"696c976ac9550a053ea725009a91bc81c8ea8538f5993fc765d2c0f12929cf41\",\"size\":447},{\"path\":\"meblispec_pres/icon_lock.svg\",\"sha256\":\"50f9634eb7950d2b79783643aaccb500d42df5cd9995b85bea87bef6d14a5b0f\",\"size\":490},{\"path\":\"meblispec_pres/icon_ms_export_114.png\",\"sha256\":\"4fe15ecbe82f7b9400b53435a487355e88f8ce13e8b747903a23438c112a1b61\",\"size\":4680},{\"path\":\"meblispec_pres/icon_ms_export_72.png\",\"sha256\":\"4bfb7669b3f74648b344331e75d3f57f5d9e958a3dacaaf34bfe293b72fe5562\",\"size\":3153},{\"path\":\"meblispec_pres/icon_pres.svg\",\"sha256\":\"d2da4881f0693d5167aba523b68cb27e9466a071f67616a9c4992d7ce23f412f\",\"size\":556},{\"path\":\"meblispec_pres/licenses.json\",\"sha256\":\"83601e2c8df86a78ee195f3478e6c788d5782d92bc9fa5d9a94063389e28184b\",\"size\":1690},{\"path\":\"meblispec_pres/lock_tool.rbe\",\"sha256\":\"cd2f8ed26790186c342d32a56f66d9fc17d1a3f97406425963bad52b39271ab7\",\"size\":57350},{\"path\":\"meblispec_pres/main.rbe\",\"sha256\":\"e5fea1c66661162cbbb17a038e90917c438f72d083ba6fd0a6d1bd9e8fd4ed3e\",\"size\":11526},{\"path\":\"meblispec_pres/meblispec_pres.susig\",\"sha256\":\"ae88b6c05a7dafedf86f744c16f7fc5546f719d9d7d4ba355b5eeb555ae8a7c3\",\"size\":2064},{\"path\":\"meblispec_pres/ms_crypt.js\",\"sha256\":\"d77e6ad8022e26a9bd8eedf9a2ae937018a7edec91be41d41811f5eb86618205\",\"size\":33067},{\"path\":\"meblispec_pres/ms_export.rbe\",\"sha256\":\"2111163b1b7f9551280732585266b68d4bc71f73a0a6be5ebb3120154213a244\",\"size\":177878},{\"path\":\"meblispec_pres/ms_profiles_cache.json\",\"sha256\":\"d55ed00b6611574005b38e3513dd876b4fe13c681491b06e6ac8edfb415b6bf9\",\"size\":9929},{\"path\":\"meblispec_pres/pres_view.html\",\"sha256\":\"f05cbb8d0a0cd1468c436770b3261e3dc29e9302bb62f582ab269da7a3fc992b\",\"size\":570524},{\"path\":\"meblispec_pres/protector.rbe\",\"sha256\":\"b002b2830e376a043f1044c6c96807f49e38adbedd166801d94440d05b8ccce9\",\"size\":21398},{\"path\":\"meblispec_pres/shared/a4_tools.js\",\"sha256\":\"736ecb0c16d3d50cd560d22a5a7cc1e1429000797fb41190a721295b5599a6cd\",\"size\":273858},{\"path\":\"meblispec_pres/shared/batch_sheets.js\",\"sha256\":\"cbb8cce4eddcaf6a5ad7cd26856dbcd200e0d6cc266e3234d45b70d5817c713a\",\"size\":127911},{\"path\":\"meblispec_pres/shared/commands.js\",\"sha256\":\"8052904951ef5f7a094c8952b18888ad34be43d854db3252e58b5f3b97bfe073\",\"size\":33816},{\"path\":\"meblispec_pres/shared/constants.js\",\"sha256\":\"3929ae166b6d6bf0bf789e40169faff87603900abc9430015c1ed0b78acabbb3\",\"size\":13353},{\"path\":\"meblispec_pres/shared/core.js\",\"sha256\":\"f710d11a6886fdae71b15af5369a807b2cb696b13fcb3e55ec0a59cc8a40d0f9\",\"size\":144582},{\"path\":\"meblispec_pres/shared/drill_sheet.js\",\"sha256\":\"dec09a236c1211efd6f04cea3b322eeedfb057c177192d654f68143d1c4e7744\",\"size\":478462},{\"path\":\"meblispec_pres/shared/fonts/GOST_2.304_A.ttf\",\"sha256\":\"ecff7bdbf4c777d7a04cf57ae7069fa9d8367ec8c8e4f116441ff64f20d3fe16\",\"size\":76128},{\"path\":\"meblispec_pres/shared/fonts/ISOCPEUR.ttf\",\"sha256\":\"3584a98175e89093edb65050280dac2de72d1f7ac4b0f83d630a56950e5ac808\",\"size\":149932},{\"path\":\"meblispec_pres/shared/html2canvas.min.js\",\"sha256\":\"e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb\",\"size\":198689},{\"path\":\"meblispec_pres/shared/jspdf.umd.min.js\",\"sha256\":\"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875\",\"size\":364463},{\"path\":\"meblispec_pres/shared/lang.js\",\"sha256\":\"0e52a8302c1c43859e24baadcd302184252a56d6fef6c61dfb24deffb9556cdf\",\"size\":110574},{\"path\":\"meblispec_pres/shared/ms_hotfix.js\",\"sha256\":\"22a556c7dc02a3196cbf78d7ca96e8364c6d44d801c9afcd854457b84d5ec24f\",\"size\":1439},{\"path\":\"meblispec_pres/shared/ms_modal.js\",\"sha256\":\"291d494ae08855d8903bafdb09bafd4b56cc4a279709fff551f3516e8578d39a\",\"size\":15386},{\"path\":\"meblispec_pres/shared/nat_samples.js\",\"sha256\":\"2a72ef26570ec15ecbf5328d56da1f8ea1888fcbc08f48cf3bb3e2c3320c4def\",\"size\":730687},{\"path\":\"meblispec_pres/shared/part_drawing_engine.js\",\"sha256\":\"750296d8800626f9a3acfb58f320656a6aa6c73399cfeb2202fa6c601bbf6a79\",\"size\":588548},{\"path\":\"meblispec_pres/shared/quickbar.js\",\"sha256\":\"0546814c5822f1b5967f2eca8e9ba7a6ab677f745bb875e7fad8ece8a1b2650a\",\"size\":56278},{\"path\":\"meblispec_pres/shared/styles.css\",\"sha256\":\"88daca78856f1c0268a1dda6c5db58cd321adfbc1c4f139a5d64016873ca2634\",\"size\":16868},{\"path\":\"meblispec_pres/shared/three.min.js\",\"sha256\":\"9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2\",\"size\":603445},{\"path\":\"meblispec_pres/ui_loader.rbe\",\"sha256\":\"c3fa7920c53585fd98d0a49aca5de2b8d99892adc26d3e06039d641eaf540908\",\"size\":93622},{\"path\":\"meblispec_pres/updater.rbe\",\"sha256\":\"c66d9d388b54f25ceb87e43ec7c964e6eeb29bc04978f573a1c8bc073917dd11\",\"size\":21830}]}",
-    "sig": "qJf0mjjA2dAoW+o2fbCCAMJT2AlfwCZXP4RQZKjAgnDN2I1CNRvOENTJwYNBN9QxVFRXegBYECiuziqewmrDBA=="
+    "payload": "{\"plugin\":\"meblispec_pres\",\"kind\":\"update\",\"version\":\"1.0.8\",\"ts\":1796562073,\"files\":[{\"path\":\"meblispec_pres.rb\",\"sha256\":\"485200f8e3fe4cc6d64d012658f389e6cb776b1dc9a22fec6ece6a76a1eac309\",\"size\":466},{\"path\":\"meblispec_pres/collector.rbe\",\"sha256\":\"8e528b0b65a643deb7fc02081f15bea80517cc15d2aff3ca3a540196b6031d75\",\"size\":218598},{\"path\":\"meblispec_pres/drawing/icons/icon_k.svg\",\"sha256\":\"c0fdd77851a78d3eba83c95ac564553ff2d72a300d5e2b9c872e21e5b6dcc01a\",\"size\":441},{\"path\":\"meblispec_pres/drawing/main.rbe\",\"sha256\":\"93823cc9cc6b6cf4726632129aede5993da5e3702c0d875fc1326961292a959f\",\"size\":232742},{\"path\":\"meblispec_pres/engines/blum_kin.js\",\"sha256\":\"8beaca55dc1fa2b165086c97d3b1c4a8713a14416286d37ab593c142b4f1c1f5\",\"size\":66208},{\"path\":\"meblispec_pres/engines/blum_kin_data.js\",\"sha256\":\"102c69c3ea401fce488499caa787b55497b8e5fbf13d89701b8e85b84c7d3d0a\",\"size\":227628},{\"path\":\"meblispec_pres/engines/pres_engine.js\",\"sha256\":\"c4ea73489fddddba6d8bbfbfd168fd89d853876f39cc60f81aa27ef33842d124\",\"size\":2894852},{\"path\":\"meblispec_pres/engines/pres_render.js\",\"sha256\":\"fc26d213c328b282fc7c730fe512a49b371db7be0ed9e7ce0139ccbbfc6fe382\",\"size\":253103},{\"path\":\"meblispec_pres/frame_catalog.json\",\"sha256\":\"23969043587df0a95bb6875bd25ad8937d9006579bf007382314ecbc529364f5\",\"size\":14956},{\"path\":\"meblispec_pres/frame_facade.html\",\"sha256\":\"b998db5bbdf312e1381ff88bc0272acf062677422450355567a435a3bc231015\",\"size\":24493},{\"path\":\"meblispec_pres/frame_facade.rbe\",\"sha256\":\"3f0bcc10d16350047f6645a275f07422770ec4b32377be1ae1ad931dc3a5ef2e\",\"size\":16326},{\"path\":\"meblispec_pres/handle_tool.rbe\",\"sha256\":\"71e739ee4330c83ba6a12c23b7338621816d9e3cdfc84003f5b1557287d3be90\",\"size\":29734},{\"path\":\"meblispec_pres/help/h_doc_form.png\",\"sha256\":\"6b81f8ae26a3138470c44b3418436f5cc8a119063f6c5e3cde0908aa73eccf96\",\"size\":53941},{\"path\":\"meblispec_pres/help/h_layout.png\",\"sha256\":\"5889f6c6602cd738bbf6045d4d46572ae7b4a8d30274861a43b741a86671dd58\",\"size\":77739},{\"path\":\"meblispec_pres/help/h_sheet_here.png\",\"sha256\":\"90874eea9a321bdc8d60d20781866048a2132321e8afb997e3d1023734893197\",\"size\":88710},{\"path\":\"meblispec_pres/help/h_sheet_tpl.png\",\"sha256\":\"a4033c757fc90c4ceaded8dd6b77d3091f237eae94af0c319d0c1db7e2dd7aef\",\"size\":51158},{\"path\":\"meblispec_pres/help/h_tables.png\",\"sha256\":\"9fae6799b66043a02888d7fc661a5d5b9cacff7461376d8e808be6f0854a177c\",\"size\":81025},{\"path\":\"meblispec_pres/help/h_tpl_bar.png\",\"sha256\":\"1fed61648c93ae95e00e44bc20a22022010b46367ffd8037cc1415947ebed642\",\"size\":16968},{\"path\":\"meblispec_pres/help/h_window.jpg\",\"sha256\":\"58feda1cec3a541bec5d15b06ad732bc1f7bd3461d91796f010c072289931dcb\",\"size\":62756},{\"path\":\"meblispec_pres/icon_frame.svg\",\"sha256\":\"9de62f45f0163fc1e394e7fda62afcb654b5e377c3133fd45e205b6abe2a3c19\",\"size\":398},{\"path\":\"meblispec_pres/icon_handle.svg\",\"sha256\":\"696c976ac9550a053ea725009a91bc81c8ea8538f5993fc765d2c0f12929cf41\",\"size\":447},{\"path\":\"meblispec_pres/icon_lock.svg\",\"sha256\":\"50f9634eb7950d2b79783643aaccb500d42df5cd9995b85bea87bef6d14a5b0f\",\"size\":490},{\"path\":\"meblispec_pres/icon_ms_export_114.png\",\"sha256\":\"4fe15ecbe82f7b9400b53435a487355e88f8ce13e8b747903a23438c112a1b61\",\"size\":4680},{\"path\":\"meblispec_pres/icon_ms_export_72.png\",\"sha256\":\"4bfb7669b3f74648b344331e75d3f57f5d9e958a3dacaaf34bfe293b72fe5562\",\"size\":3153},{\"path\":\"meblispec_pres/icon_pres.svg\",\"sha256\":\"d2da4881f0693d5167aba523b68cb27e9466a071f67616a9c4992d7ce23f412f\",\"size\":556},{\"path\":\"meblispec_pres/lang.rbe\",\"sha256\":\"6fc7106f7b45e02ae402dc7e33066ed5dd4c7dde0b3453435eed8809acdc2f3c\",\"size\":6406},{\"path\":\"meblispec_pres/licenses.json\",\"sha256\":\"9d9fdacac1c038497fb1cfbe8d010a1693a70c221964c647c71f57250df6d22f\",\"size\":1852},{\"path\":\"meblispec_pres/lock_tool.rbe\",\"sha256\":\"eeef6645ac1e07893348b25670deeda3be50153b96f22466f4820b8103dbd416\",\"size\":57766},{\"path\":\"meblispec_pres/main.rbe\",\"sha256\":\"5438b15b85c5d99301d7a996638977ae5103c6ef61031ad6a73b6f05d96e9402\",\"size\":12166},{\"path\":\"meblispec_pres/meblispec_pres.susig\",\"sha256\":\"8e791a97299f353dc8a37edeafd372846784dd1fa87eaed40886757cef4c3174\",\"size\":3760},{\"path\":\"meblispec_pres/ms_crypt.js\",\"sha256\":\"d77e6ad8022e26a9bd8eedf9a2ae937018a7edec91be41d41811f5eb86618205\",\"size\":33067},{\"path\":\"meblispec_pres/ms_export.rbe\",\"sha256\":\"b5ed5f858300a62618cf67e087f1f3b9cb0e785673d8e5c3f1fdadbeace23eb7\",\"size\":186182},{\"path\":\"meblispec_pres/ms_profiles_cache.json\",\"sha256\":\"125b8e03b666aaa4f2fba8d398b1a35f71d7c56992dcdd7f946b8a636516d82d\",\"size\":10256},{\"path\":\"meblispec_pres/pres_view.html\",\"sha256\":\"c3d0f5898d1eb83db835e5fd4b3c5c4a0e8462545a6b0a1e921703f20d7c4803\",\"size\":727180},{\"path\":\"meblispec_pres/protector.rbe\",\"sha256\":\"1e7d921629bf6721a7302eea47a6d8f396901f38f546d10ffef26477f822f7f8\",\"size\":21094},{\"path\":\"meblispec_pres/shared/a4_tools.js\",\"sha256\":\"2e6ae891abb8a48ee828aa893c730380e5a44f0b50c566edd094480421e98ddc\",\"size\":274216},{\"path\":\"meblispec_pres/shared/batch_sheets.js\",\"sha256\":\"acf2883343c944339ac1ee1d0f0c2e7f483d3b8ad9a6e7ff8500fc5f37f92e6c\",\"size\":131355},{\"path\":\"meblispec_pres/shared/commands.js\",\"sha256\":\"d234f772722f7291378dca0c801dee55ce09b1a073d8818bc57bfbd98ec0868d\",\"size\":36763},{\"path\":\"meblispec_pres/shared/constants.js\",\"sha256\":\"0243602be0b79114339f24ff61a70e58e27b2c8b5da25148e2c4a7076dfb5900\",\"size\":22753},{\"path\":\"meblispec_pres/shared/core.js\",\"sha256\":\"89de2e03a2171fc91c6e3ef65634c8f584ad8a6ca142b3f4c68003966a048055\",\"size\":249529},{\"path\":\"meblispec_pres/shared/doc_kits.js\",\"sha256\":\"76f44e63499122a0807ea6a5f51cca10f5e2863046667b71cc70aa86bb1da2ec\",\"size\":163933},{\"path\":\"meblispec_pres/shared/drill_sheet.js\",\"sha256\":\"5e8598ad00568c83b805ffac07d49e6e3bf92c73886bc681ccd2832f5d60dde7\",\"size\":603344},{\"path\":\"meblispec_pres/shared/fonts/GOST_2.304_A.ttf\",\"sha256\":\"ecff7bdbf4c777d7a04cf57ae7069fa9d8367ec8c8e4f116441ff64f20d3fe16\",\"size\":76128},{\"path\":\"meblispec_pres/shared/fonts/ISOCPEUR.ttf\",\"sha256\":\"3584a98175e89093edb65050280dac2de72d1f7ac4b0f83d630a56950e5ac808\",\"size\":149932},{\"path\":\"meblispec_pres/shared/free_windows.js\",\"sha256\":\"db5f9ecc5c4136197f72bad1ec4205c9042a9d5ca3de1f3e00a0b7ec2dbcd2e0\",\"size\":61308},{\"path\":\"meblispec_pres/shared/help_en.js\",\"sha256\":\"f2c5c5f239e7adeae8688b2406419dc66b25d7e08d8afa52bd6adab61ff41edd\",\"size\":108448},{\"path\":\"meblispec_pres/shared/help_quick.js\",\"sha256\":\"bf3e2ae4503876b54b2fd3ffbfb6cb931833b53f445223cdf9b40e0d216295e2\",\"size\":35140},{\"path\":\"meblispec_pres/shared/html2canvas.min.js\",\"sha256\":\"e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb\",\"size\":198689},{\"path\":\"meblispec_pres/shared/jspdf.umd.min.js\",\"sha256\":\"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875\",\"size\":364463},{\"path\":\"meblispec_pres/shared/lang.js\",\"sha256\":\"cd316a07b8f5bcb2e8bcb4faa807d5435772c293ba3f381d9346208c93b83d7b\",\"size\":132823},{\"path\":\"meblispec_pres/shared/lang_en_more.js\",\"sha256\":\"f960ec96f6e49197facaa6ca07a142e9d4b9287710702971c31a6be38e0b9bcc\",\"size\":351793},{\"path\":\"meblispec_pres/shared/lang_ruby_en.json\",\"sha256\":\"bfb91708b1cffe0f5ae56bd5df4c0631e6dce029792ac4244836660ff1b6a259\",\"size\":35291},{\"path\":\"meblispec_pres/shared/LICENSE-three.txt\",\"sha256\":\"7dddf7c5b8fd10ee654db8857d75d104b5557889aa5a91fc4ca545ea7c07062f\",\"size\":1081},{\"path\":\"meblispec_pres/shared/LineMaterial.js\",\"sha256\":\"35756381d94f709f46ba92dbc913d29ea828a22549693e87d21f74d267610d1f\",\"size\":8521},{\"path\":\"meblispec_pres/shared/LineSegments2.js\",\"sha256\":\"c8696c809befa521f17c7024e8875a0492d69bc85d9eb88ccfad4c672295fda8\",\"size\":7798},{\"path\":\"meblispec_pres/shared/LineSegmentsGeometry.js\",\"sha256\":\"03f1c34a034a815c5e3ed687329a2e8a8e9c24f62118826a95a4c2681baa09a4\",\"size\":4918},{\"path\":\"meblispec_pres/shared/ms_modal.js\",\"sha256\":\"08458edc050874b1c049a234ddcba40d18b075f70ca909e88cd1a608810b6f04\",\"size\":15717},{\"path\":\"meblispec_pres/shared/mxb3d_viewer_tpl.js\",\"sha256\":\"6b4a47ed8244f8421d404890fd10b1c5fd85f483652e1f2df32d04417be4708f\",\"size\":657142},{\"path\":\"meblispec_pres/shared/nat_samples.js\",\"sha256\":\"2a72ef26570ec15ecbf5328d56da1f8ea1888fcbc08f48cf3bb3e2c3320c4def\",\"size\":730687},{\"path\":\"meblispec_pres/shared/OrbitControls.js\",\"sha256\":\"5011db0698c5b379a54ae91932fed12e334ff98361ec3bb5c23c235ac8d12371\",\"size\":31980},{\"path\":\"meblispec_pres/shared/part_drawing_engine.js\",\"sha256\":\"b8d3cd89d6b8a3e66a35dfb93f9337cb89552f34a260b5099c3f351c1903ec0f\",\"size\":628389},{\"path\":\"meblispec_pres/shared/quickbar.js\",\"sha256\":\"5904e2347b5966e0941cd71a8560cd6f777f590da66f1380c235938d21483d6e\",\"size\":57871},{\"path\":\"meblispec_pres/shared/styles.css\",\"sha256\":\"88daca78856f1c0268a1dda6c5db58cd321adfbc1c4f139a5d64016873ca2634\",\"size\":16868},{\"path\":\"meblispec_pres/shared/three.min.js\",\"sha256\":\"9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2\",\"size\":603445},{\"path\":\"meblispec_pres/shared/view_strips.js\",\"sha256\":\"4b026d9682a1ead03d0b54ebc635222e3b51825455f0b89ee4a458d93b10aa8b\",\"size\":68606},{\"path\":\"meblispec_pres/shared/web3d_export.js\",\"sha256\":\"219606366d984394d595921507a53ac7e475941a4c2f85da718729b9e0621dea\",\"size\":16113},{\"path\":\"meblispec_pres/shared/web3d_pack.js\",\"sha256\":\"f6d635eabde418dbce89d049398f74b8a11e226d25bfaf6c13dea99a111571a3\",\"size\":136366},{\"path\":\"meblispec_pres/shared/web3d_shell.html\",\"sha256\":\"8e7a552238a9862abcf82d14aeb2701439ca4db7b62a35947c14e7c446dc8b0a\",\"size\":3037},{\"path\":\"meblispec_pres/shared/web3d_viewer.js\",\"sha256\":\"d3ef7950df13ddbda7717aaff41be163b41d79201b2a47a33416df8cd0ff0c98\",\"size\":172606},{\"path\":\"meblispec_pres/ui_loader.rbe\",\"sha256\":\"fc445d1816a5d794be232f5ab3095545eba54ee0a3ee22a3e5cdf447ef98fb78\",\"size\":108710},{\"path\":\"meblispec_pres/updater.rbe\",\"sha256\":\"886ebc622bd96205e4aca0771d050f8e0e4719bb011406f62934e998c299dd05\",\"size\":22022},{\"path\":\"meblispec_pres/vendor/render/LICENSE-float16.txt\",\"sha256\":\"3b833441ea7e5766f591a927e9f26960be46670a8fbc302732b72afd5623c0e9\",\"size\":1076},{\"path\":\"meblispec_pres/vendor/render/LICENSE-manifold.txt\",\"sha256\":\"c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4\",\"size\":11357},{\"path\":\"meblispec_pres/vendor/render/LICENSE-oidn-web.txt\",\"sha256\":\"796fc206ee19a2765298a5ab41e43f3edd1479c9e3a76efd79a99f719ce87498\",\"size\":1064},{\"path\":\"meblispec_pres/vendor/render/LICENSE-oidn-weights.txt\",\"sha256\":\"cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30\",\"size\":11358},{\"path\":\"meblispec_pres/vendor/render/LICENSE-three.txt\",\"sha256\":\"8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc\",\"size\":1081},{\"path\":\"meblispec_pres/vendor/render/LICENSE-three-gpu-pathtracer.txt\",\"sha256\":\"2df239f3787d174fbd6ead7bc4c748bee526564aa2e67315afcae47e15552e00\",\"size\":1072},{\"path\":\"meblispec_pres/vendor/render/LICENSE-three-mesh-bvh.txt\",\"sha256\":\"b106ef6198a9862ed2b5b873e944ecf3583c631a84a7462d400ecc1910ce7fee\",\"size\":1072},{\"path\":\"meblispec_pres/vendor/render/manifold.js\",\"sha256\":\"860b5c9702a807d1f93b9eb5b4fce15dd1de1af35c508301791986bc4e70c552\",\"size\":74762},{\"path\":\"meblispec_pres/vendor/render/manifold.wasm\",\"sha256\":\"73e3b419ad31294f6b1cc478173944e50efc4a34bfdeeff0107bdfc12975f11c\",\"size\":541470},{\"path\":\"meblispec_pres/vendor/render/oidn.module.js\",\"sha256\":\"e6b7af62038f811f89d2f015845aab785ce2bb34922a9d1a79ceda0faac46abc\",\"size\":137004},{\"path\":\"meblispec_pres/vendor/render/rt_hdr_alb_nrm.tza\",\"sha256\":\"e586ef2ff48d7fbb7611986405220ed8fc5c13ca79bfc40be4dc742fbf959e1a\",\"size\":1841160},{\"path\":\"meblispec_pres/vendor/render/three.core.min.js\",\"sha256\":\"05b2609338c76cd65daf74f3ac515bc9a5045e1b3b33edc07d8c9bd55250fa90\",\"size\":385386},{\"path\":\"meblispec_pres/vendor/render/three.module.min.js\",\"sha256\":\"86bcee248b64f44bcfc23c331ae74619061957d59cab040171dcb6fb5900beb6\",\"size\":365552},{\"path\":\"meblispec_pres/vendor/render/three-gpu-pathtracer.module.js\",\"sha256\":\"b773960f3e476fd28b69efc495d3dde85577efa9b96ccc0af4bc0c41fa3e404a\",\"size\":224220},{\"path\":\"meblispec_pres/vendor/render/three-mesh-bvh.module.js\",\"sha256\":\"698e3d2198f77bac8676bed33e234faa38ba1ea6a3d47dc9c10247770eea23f8\",\"size\":290798},{\"path\":\"meblispec_pres/vendor/render/three-pass.module.js\",\"sha256\":\"4fb015022ee669cca3e7d7d6517b7f442c0be1a642941d98565dd4d486045edb\",\"size\":4407}]}",
+    "sig": "AriOE0DRVqy49T4HANqg9Tie0hXobFnZHz+XFJCyFB4BSL2On29In3KB41VFgadKMN6ShJ2M4ZD94NEKnKtRDA=="
   }
 }
