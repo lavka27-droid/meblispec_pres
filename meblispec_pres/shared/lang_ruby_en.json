@@ -217,5 +217,10 @@
  "🟠 Рамкові алюмінієві фасади — пропущено те, чого немає в конструкторі (щоб імпорт був без помилок):": "🟠 Aluminium frame fronts — skipped what the constructor does not have (so the import has no errors):",
  "🪟 Рамкові фасади — для кожного файлу створіть у конструкторі «Фасади → Рамкові алюмінієві» проєкт із цим вибором і завантажте деталі:": "🪟 Frame fronts — for each file create a project with this choice in the «Фасади → Рамкові алюмінієві» (Fronts → Aluminium frame) constructor and load the parts:",
  "MebliSpec: примітка деталі": "MebliSpec: part note",
- "Модуль «3D у браузері» не активовано для цього пристрою.\nЗверніться до розробника.": "The «3D in browser» module is not activated for this device.\nPlease contact the developer."
+ "Модуль «3D у браузері» не активовано для цього пристрою.\nЗверніться до розробника.": "The «3D in browser» module is not activated for this device.\nPlease contact the developer.",
+ "Креслення А3 (присадка / комплект)": "A3 drawings (drilling / kit)",
+ "MebliSpec PRES: Креслення А3 — виділені модулі (нічого не виділено — уся модель)": "MebliSpec PRES: A3 drawings — selected modules (nothing selected — the whole model)",
+ "У моделі немає модулів для креслень А3.": "The model has no modules for A3 drawings.",
+ "Папка для DXF деталей": "Folder for part DXF files",
+ "Відкрити папку?": "Open the folder?"
 }
