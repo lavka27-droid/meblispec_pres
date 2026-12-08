@@ -1,5 +1,3 @@
-// SJCL (Stanford Crypto) — витяг із Bazis2Viyar 5.10 export-скрипта для сумісного шифрування .project.
-// НЕ РЕДАГУВАТИ вручну. Дає sjcl.encrypt(PASSWORD, xml) === Bazis (DEBUG=false).
 var sjcl = {
 	cipher: {},
 	hash: {},

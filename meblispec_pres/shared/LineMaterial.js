@@ -1,17 +1,5 @@
 ( function () {
 
-	/**
- * parameters = {
- *  color: <hex>,
- *  linewidth: <float>,
- *  dashed: <boolean>,
- *  dashScale: <float>,
- *  dashSize: <float>,
- *  dashOffset: <float>,
- *  gapSize: <float>,
- *  resolution: <Vector2>, // to be set by renderer
- * }
- */
 
 	THREE.UniformsLib.line = {
 		linewidth: {
@@ -32,7 +20,6 @@
 		gapSize: {
 			value: 1
 		},
-		// todo FIX - maybe change to totalSize
 		opacity: {
 			value: 1
 		}
@@ -273,7 +260,7 @@
 				uniforms: THREE.UniformsUtils.clone( THREE.ShaderLib[ 'line' ].uniforms ),
 				vertexShader: THREE.ShaderLib[ 'line' ].vertexShader,
 				fragmentShader: THREE.ShaderLib[ 'line' ].fragmentShader,
-				clipping: true // required for clipping support
+				clipping: true
 
 			} );
 			this.dashed = false;

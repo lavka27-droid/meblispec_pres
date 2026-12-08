@@ -1,22 +1,14 @@
-/* build575 (юзер: «дали шрифт для розмірів, тонкий і добре читається — міняємо у всіх
-   розмірах»): шрифт ГОСТ 2.304 (стандартний креслярський), доданий у список шрифту
-   розмірів (#pres-globalFont, pGFont() у pres_engine.js) — той самий, ЄДИНИЙ шрифт для
-   авто- і ручних розмірів (build154). */
 @font-face {
   font-family: 'GOST2304';
   src: url('fonts/GOST_2.304_A.ttf') format('truetype');
-  unicode-range: U+0000-00BF, U+0100-10FFFF; /* build1164: Ø/× у шрифті = Ш/Ч (cp1251) — беремо з наступного шрифту */
+  unicode-range: U+0000-00BF, U+0100-10FFFF;
   font-weight: normal;
   font-style: normal;
 }
-/* build905 (юзер: «в pres має передаватися все точно з А4, без змін»): рушій креслення
-   (part_drawing_engine.js) вживає імена GOST2304A (весь текст) та ISOCPEUR (запас) — вікно А4 вбудовує
-   ці шрифти base64, а pres-діалог мав лише 'GOST2304' → текст підсторінки «Дет.…» падав на Arial.
-   Додаємо ТІ САМІ файли під іменами рушія, щоб креслення в pres виглядало ІДЕНТИЧНО вікну А4. */
 @font-face {
   font-family: 'GOST2304A';
   src: url('fonts/GOST_2.304_A.ttf') format('truetype');
-  unicode-range: U+0000-00BF, U+0100-10FFFF; /* build1164: Ø/× у шрифті = Ш/Ч (cp1251) — беремо з наступного шрифту */
+  unicode-range: U+0000-00BF, U+0100-10FFFF;
   font-weight: normal;
   font-style: normal;
 }
@@ -33,8 +25,6 @@
   --border: rgba(226, 232, 240, 0.8);
   --text-main: #1e293b;
   --text-muted: #64748b;
-  /* build893: масштаб меню (шрифт+контроли інтерфейсу) — юзер: «на великих екранах текст маленький».
-     Змінюється контролом «Розмір меню» (A−/A+), персиститься глобально (msp_global_settings). */
   --ms-ui-scale: 1;
 }
 
@@ -44,9 +34,6 @@
   padding: 0;
 }
 
-/* build470: страховка — діалог фіксованої висоти, документ НІКОЛИ не має скролитись.
-   overflow:hidden був лише на body; якщо якийсь елемент переростав 100vh, скролився <html>
-   і весь інтерфейс «з'їжджав» угору. Тепер прокрутка документа неможлива в принципі. */
 html {
   height: 100vh;
   overflow: hidden;
@@ -58,8 +45,6 @@ body {
   color: var(--text-main);
   height: 100vh;
   display: grid;
-  /* build893: колонка сайдбара росте разом із масштабом меню (#sidebar zoom = --ms-ui-scale),
-     щоб зумований контент 300px точно вмістився без горизонтального переповнення. */
   grid-template-columns: 1fr calc(300px * var(--ms-ui-scale, 1));
   overflow: hidden;
 }
@@ -144,7 +129,6 @@ body {
   padding: 40px;
 }
 
-/* A4 Sheet Style */
 #a4-container {
   width: 100%;
   height: 100%;
@@ -176,7 +160,6 @@ body {
   overflow: hidden;
 }
 
-/* Pres wrap and Tech wrap inside content */
 #pres-wrap,
 #c-wrap {
   position: absolute;
@@ -196,7 +179,6 @@ body {
   pointer-events: none;
 }
 
-/* A4 Footer */
 #a4-footer {
   height: 10mm;
   border-top: 1px solid #ccc;
@@ -230,7 +212,6 @@ body {
   padding-right: 5px;
 }
 
-/* Info Overlay (Bottom Left) */
 #info-overlay {
   position: absolute;
   bottom: 20px;
@@ -243,7 +224,6 @@ body {
   z-index: 100;
 }
 
-/* BOM */
 #bom-page {
   display: none;
   position: absolute;
@@ -251,8 +231,6 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  /* Лист не повинен скролитись — вміст, що не влазить, іде на під-сторінку-продовження
-     («Специфікація 2/3/…», див. planBOMPagination у core.js), а не ховається під скрол. */
   overflow: hidden;
   background: #fff;
   padding: 15px 20px;
@@ -272,7 +250,6 @@ body {
   padding-right: 10px;
 }
 
-/* build1257: без колонки фурнітури — таблиця деталей на половину аркуша (клас ставить _bomSyncHalfWidth у core.js) */
 #bom-details-col.ms-half {
   flex: 0 0 50%;
   max-width: 50%;
@@ -280,7 +257,6 @@ body {
   padding-right: 0;
 }
 
-/* build1257: легенда матеріалів — лише на 3D-виді, не на аркушах специфікації й креслень (клас ставить switchSubView) */
 #a4-sheet.ms-sub-bom #pres-legend,
 #a4-sheet.ms-sub-drawing #pres-legend {
   display: none !important;
@@ -310,18 +286,10 @@ body {
   font-size: 7.5pt;
 }
 
-/* Таблиці специфікації: ФІКСОВАНА розкладка + перенос «Назва». Без цього довгі назви
-   фурнітури розсовували таблицю за її 50%-колонку, і права колонка «К-ть» ішла за лист
-   (обрізалась). Тепер таблиця тримається в колонці, довга назва переноситься на 2 рядки,
-   а зайву висоту вписує scaleBOMSheet. Стосується лише аркуша специфікації (#bom-page). */
 #bom-page .tech-table {
   table-layout: fixed;
   width: 100%;
 }
-/* build167: перенос дозволений ЛИШЕ для колонки назви (довгі назви фурнітури/деталей).
-   Раніше white-space:normal+break-word стояв на ВСІХ колонках — у вузьких числових
-   стовпцях (№, К-ть) двозначні числа переносились ПОСИМВОЛЬНО («3» над «6») — цифри
-   ставали «вертикальними» замість горизонтального прочитання. Числа й далі nowrap. */
 #bom-page .tech-table th,
 #bom-page .tech-table td {
   white-space: nowrap;
@@ -335,7 +303,6 @@ body {
   word-break: break-word;
 }
 
-/* === PAGE TABS BAR === */
 #pages-bar {
   width: 100%;
   min-height: 32px;
@@ -419,7 +386,6 @@ body {
   color: #ef4444;
 }
 
-/* build862: кнопки-перемикачі сторінок (‹ ›) — коли вкладок багато й вони не вміщаються */
 .page-nav-btn {
   align-self: flex-end;
   padding: 4px 9px;
@@ -456,7 +422,6 @@ body {
   background: #e68900;
 }
 
-/* Sidebar */
 #sidebar {
   background: var(--surface);
   backdrop-filter: blur(10px);
@@ -465,23 +430,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 100vh; /* build470: жорстка висота = вікно, інакше грід-рядок росте під контент і overflow-y:auto НЕ вмикається → сайдбар тягне весь документ униз і <html> прокручується (весь інтерфейс «з'їжджав» угору). Тепер сайдбар скролиться ВСЕРЕДИНІ себе. */
-  /* build893: явна ЛОГІЧНА ширина 300px + zoom масштабує ВЕСЬ сайдбар (шрифт/контроли/відступи) —
-     колонка грида = 300px*scale, тож зумований елемент точно вміщується. width:100% дітей рахується
-     від 300px логічних → все масштабується рівномірно. zoom (на відміну від transform) впливає на
-     layout: внутрішній скрол і розміри працюють коректно. */
+  height: 100vh;
   width: 300px;
   zoom: var(--ms-ui-scale, 1);
   min-height: 0;
   overflow-y: auto;
-  scroll-padding-top: 72px; /* build460/467: щоб scrollIntoView (open-* команди панелі швидкого доступу) не ховав секцію під липку шапку (осн. кнопки + стовпчик прапорів, ~64px) — юзер: «ще трохи опустити» */
+  scroll-padding-top: 72px;
   z-index: 10;
 }
 
 .sidebar-section {
   display: flex;
   flex-direction: column;
-  gap: 6px; /* build877: компактніше — менше «повітря» між контролами (як ok_exploded_view) */
+  gap: 6px;
 }
 
 .section-title {
@@ -496,8 +457,6 @@ body {
 
 .btn {
   width: 100%;
-  /* build877: компактний padding (~28px висоти) замість 10px — прибирає «хаос» роздутих кнопок.
-     Без min-height, щоб inline height:24/26px у рядах не ламався (min-height переміг би height). */
   padding: 5px 8px;
   box-sizing: border-box;
   border: 1px solid var(--border);
@@ -567,7 +526,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin-bottom: 5px; /* build879: щільніше */
+  margin-bottom: 5px;
 }
 
 .radio-item {
@@ -585,7 +544,7 @@ input[type='range'] {
   border-radius: 3px;
   appearance: none;
   outline: none;
-  margin-bottom: 4px; /* build879: щільніше */
+  margin-bottom: 4px;
 }
 
 input[type='range']::-webkit-slider-thumb {
@@ -615,7 +574,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .select-ui {
   width: 100%;
-  height: 28px; /* build877: єдина висота випадайок = кнопкам */
+  height: 28px;
   padding: 3px 8px;
   box-sizing: border-box;
   border: 1px solid var(--border);

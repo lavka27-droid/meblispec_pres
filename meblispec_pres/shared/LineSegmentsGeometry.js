@@ -62,12 +62,11 @@
 
 			}
 
-			const instanceBuffer = new THREE.InstancedInterleavedBuffer( lineSegments, 6, 1 ); // xyz, xyz
+			const instanceBuffer = new THREE.InstancedInterleavedBuffer( lineSegments, 6, 1 );
 
-			this.setAttribute( 'instanceStart', new THREE.InterleavedBufferAttribute( instanceBuffer, 3, 0 ) ); // xyz
+			this.setAttribute( 'instanceStart', new THREE.InterleavedBufferAttribute( instanceBuffer, 3, 0 ) );
 
-			this.setAttribute( 'instanceEnd', new THREE.InterleavedBufferAttribute( instanceBuffer, 3, 3 ) ); // xyz
-			//
+			this.setAttribute( 'instanceEnd', new THREE.InterleavedBufferAttribute( instanceBuffer, 3, 3 ) );
 
 			this.computeBoundingBox();
 			this.computeBoundingSphere();
@@ -89,11 +88,11 @@
 
 			}
 
-			const instanceColorBuffer = new THREE.InstancedInterleavedBuffer( colors, 6, 1 ); // rgb, rgb
+			const instanceColorBuffer = new THREE.InstancedInterleavedBuffer( colors, 6, 1 );
 
-			this.setAttribute( 'instanceColorStart', new THREE.InterleavedBufferAttribute( instanceColorBuffer, 3, 0 ) ); // rgb
+			this.setAttribute( 'instanceColorStart', new THREE.InterleavedBufferAttribute( instanceColorBuffer, 3, 0 ) );
 
-			this.setAttribute( 'instanceColorEnd', new THREE.InterleavedBufferAttribute( instanceColorBuffer, 3, 3 ) ); // rgb
+			this.setAttribute( 'instanceColorEnd', new THREE.InterleavedBufferAttribute( instanceColorBuffer, 3, 3 ) );
 
 			return this;
 
@@ -115,7 +114,7 @@
 
 		fromMesh( mesh ) {
 
-			this.fromWireframeGeometry( new THREE.WireframeGeometry( mesh.geometry ) ); // set colors, maybe
+			this.fromWireframeGeometry( new THREE.WireframeGeometry( mesh.geometry ) );
 
 			return this;
 
@@ -132,9 +131,9 @@
 
 			} else if ( geometry.isBufferGeometry ) {
 
-				this.setPositions( geometry.attributes.position.array ); // assumes non-indexed
+				this.setPositions( geometry.attributes.position.array );
 
-			} // set colors, maybe
+			}
 
 
 			return this;
@@ -211,7 +210,7 @@
 
 		}
 
-		toJSON() { // todo
+		toJSON() {
 		}
 
 		applyMatrix( matrix ) {

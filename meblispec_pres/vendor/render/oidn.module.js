@@ -1,7 +1,3 @@
-// oidn-web 0.4.0 (MIT, pissang, github.com/pissang/oidn-web) — сборка npm dist/oidn.js БЕЗ ПРАВОК: Intel Open Image Denoise (нейросеть U-Net) на WebGPU.
-// Внутри уже вшит @petamoriken/float16 3.x (MIT) — импортов нет вовсе, importmap страницы не нужен (её отпечаток держит CSP). Воркеров, wasm, eval
-// и сети нет: веса грузит photo-ai.js со своего сайта (connect-src 'self'). Лицензии: LICENSE-oidn-web, LICENSE-float16; веса rt_hdr_alb_nrm.tza —
-// github.com/RenderKit/oidn-weights (Apache-2.0, LICENSE-oidn-weights), байт в байт. Взято 27.09.2026 через npm pack (0.4.0 от 20.08.2026).
 var Kn = Object.defineProperty;
 var qn = (i, t, e) => t in i ? Kn(i, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : i[t] = e;
 var g = (i, t, e) => qn(i, typeof t != "symbol" ? t + "" : t, e);
@@ -54,7 +50,7 @@ function Zn(i) {
     throw new Error("unsupported weights blob version");
   const r = e.read(8);
   e.offset = r;
-  const s = e.read(4), a = /* @__PURE__ */ new Map();
+  const s = e.read(4), a = new Map();
   for (let u = 0; u < s; ++u) {
     const l = new jn(), p = e.read(2), c = new TextDecoder().decode(
       t.subarray(e.offset, e.offset + p)
@@ -161,7 +157,6 @@ class zt {
     const e = this._width * this._height * 4 * 4;
     return this._device.createBuffer({
       label: this._label,
-      // webgpu needs buffer at least 80 bytes.
       size: Math.max(e, 80),
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
     });
@@ -263,7 +258,6 @@ ${this._csMain}
       layout: this._pipeline.getBindGroupLayout(o.inputs),
       entries: this._inputs.map((s, a) => ({
         binding: a,
-        // TODO
         resource: e[s].buffer ? {
           buffer: e[s].buffer
         } : e[s].texture.createView()
@@ -449,7 +443,6 @@ class si {
         }
       ],
       csMain: (
-        /*wgsl*/
         `
 let outIdx = i32(globalId.x + globalId.y * u32(size.x));
 out_color[outIdx] = textureLoad(in_color, globalId.xy, 0);
@@ -470,7 +463,6 @@ out_color[outIdx] = textureLoad(in_color, globalId.xy, 0);
       return;
     this._isInputTexture = t;
     const n = this._isHDR, o = (
-      /* wgsl */
       `
 ${Ne}
 fn PUForward(y: f32) -> f32 {
@@ -487,7 +479,6 @@ fn PUForward(y: f32) -> f32 {
       return t ? `textureLoad(in_${a}, globalId.xy + vec2u(inputOffset), 0)` : `in_${a}[inIdx]`;
     }
     const s = (
-      /* wgsl */
       `
 let x = i32(globalId.x);
 let y = i32(globalId.y);
@@ -511,7 +502,6 @@ else {
     this._inputPassAux.setCSCode({
       csDefine: o,
       csMain: (
-        /* wgsl */
         `
 ${s}
 let alb = ${r("albedo")};
@@ -523,14 +513,12 @@ out_albedo[outIdx] = alb.rgb;
     }), this._inputPassColor.setCSCode({
       csDefine: o,
       csMain: (
-        /* wgsl */
         `
 ${s}
 `
       )
     }), this._outputPass.setCSCode({
       csDefine: (
-        /* wgsl */
         `
 ${Ne}
 fn PUInverse(y: f32) -> f32 {
@@ -545,7 +533,6 @@ fn PUInverse(y: f32) -> f32 {
 `
       ),
       csMain: (
-        /* wgsl */
         `
 let x = i32(globalId.x);
 let y = i32(globalId.y);
@@ -696,7 +683,6 @@ class di {
   get tileSize() {
     return this._tileSize;
   }
-  /** Returns true when the next execution should use a different tile size. */
   observe(t) {
     if (!this.enabled || t.length === 0) return !1;
     const e = t.filter(
@@ -838,7 +824,7 @@ const gi = {
   _i
 ];
 function mn(i) {
-  const t = /* @__PURE__ */ new Set();
+  const t = new Set();
   for (const e of i.nodes)
     e.op === "conv2d" && (t.add(e.weight), t.add(e.bias));
   return t;
@@ -882,7 +868,7 @@ function mi(i, t = wn(i)) {
         `Model ${t.id} has unexpected tensors: ${vn(c)}`
       );
   }
-  const n = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Set([t.input]);
+  const n = new Map(), o = new Map(), r = new Map(), s = new Set([t.input]);
   let a, u;
   const l = (c, f) => {
     const d = n.get(c);
@@ -996,9 +982,7 @@ const {
   freeze: Ti,
   is: Xe
 } = $t, de = $t.prototype, Ci = (
-  /** @type {any} */
   de.__lookupGetter__ ? T(
-    /** @type {any} */
     de.__lookupGetter__
   ) : (i, t) => {
     if (i == null)
@@ -1013,7 +997,6 @@ const {
     } while ((e = Ot(e)) !== null);
   }
 ), ct = (
-  /** @type {any} */
   $t.hasOwn || T(de.hasOwnProperty)
 ), Bn = Array, Pn = Bn.isArray, jt = Bn.prototype, Si = T(jt.join), Ei = T(jt.push), Ai = T(
   jt.toLocaleString
@@ -1094,7 +1077,6 @@ function ge(i) {
 function nr(i) {
   try {
     return Pn(i) ? !1 : (zi(
-      /** @type {any} */
       i
     ), !0);
   } catch {
@@ -1106,7 +1088,6 @@ function Nn(i) {
     return !1;
   try {
     return Di(
-      /** @type {any} */
       i
     ), !0;
   } catch {
@@ -1274,16 +1255,13 @@ function v(i) {
     return t;
   }
   const e = (
-    /** @type {any} */
     i.buffer
   );
   if (At(e))
     throw C(Et);
   const n = St(I, [
     e,
-    /** @type {any} */
     i.byteOffset,
-    /** @type {any} */
     i.length
   ], i.constructor);
   return Yt(Vt, n);
@@ -1302,7 +1280,6 @@ for (const i of bn(D)) {
   ct(t, "get") && typeof t.get == "function" && Qi(Gn, t.get);
 }
 const lr = Ti(
-  /** @type {ProxyHandler<Float16BitsArray>} */
   {
     get(i, t, e) {
       return Wt(t) && ct(i, t) ? P(oe(i, t)) : Zi(Gn, Ci(i, t)) ? oe(i, t) : oe(i, t, e);
@@ -1323,7 +1300,6 @@ const lr = Ti(
   }
 );
 class I {
-  /** @see https://tc39.es/ecma262/#sec-typedarray */
   constructor(t, e, n) {
     let o;
     if (wt(t))
@@ -1345,8 +1321,8 @@ class I {
         const u = t[rt];
         if (u != null && typeof u != "function")
           throw C(Le);
-        u != null ? Je(t) ? (s = t, a = t.length) : (s = [.../** @type {Iterable<unknown>} */
-        t], a = s.length) : (s = /** @type {ArrayLike<unknown>} */
+        u != null ? Je(t) ? (s = t, a = t.length) : (s = [...
+        t], a = s.length) : (s =
         t, a = ae(s.length)), o = St(j, [a], new.target);
       }
       for (let u = 0; u < a; ++u)
@@ -1354,15 +1330,10 @@ class I {
     } else
       o = St(j, arguments, new.target);
     const r = (
-      /** @type {any} */
       new ki(o, lr)
     );
     return Ee(Vt, r, o), r;
   }
-  /**
-   * limitation: `Object.getOwnPropertyNames(Float16Array)` or `Reflect.ownKeys(Float16Array)` include this key
-   * @see https://tc39.es/ecma262/#sec-%typedarray%.from
-   */
   static from(t, ...e) {
     const n = this;
     if (!fe(n, Ht))
@@ -1413,7 +1384,7 @@ class I {
     const a = new n(r);
     if (e.length === 0)
       for (let u = 0; u < r; ++u)
-        a[u] = /** @type {number} */
+        a[u] =
         o[u];
     else {
       const u = e[0], l = e[1];
@@ -1422,10 +1393,6 @@ class I {
     }
     return a;
   }
-  /**
-   * limitation: `Object.getOwnPropertyNames(Float16Array)` or `Reflect.ownKeys(Float16Array)` include this key
-   * @see https://tc39.es/ecma262/#sec-%typedarray%.of
-   */
   static of(...t) {
     const e = this;
     if (!fe(e, Ht))
@@ -1444,16 +1411,11 @@ class I {
       o[r] = t[r];
     return o;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.keys */
   keys() {
     $(this);
     const t = v(this);
     return Ri(t);
   }
-  /**
-   * limitation: returns a object whose prototype is not `%ArrayIteratorPrototype%`
-   * @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.values
-   */
   values() {
     $(this);
     const t = v(this);
@@ -1462,29 +1424,22 @@ class I {
         yield P(e);
     }());
   }
-  /**
-   * limitation: returns a object whose prototype is not `%ArrayIteratorPrototype%`
-   * @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.entries
-   */
   entries() {
     $(this);
     const t = v(this);
     return qe(function* () {
       for (const [e, n] of Yi(t))
         yield (
-          /** @type {[number, number]} */
           [e, P(n)]
         );
     }());
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.at */
   at(t) {
     $(this);
     const e = v(this), n = k(e), o = ut(t), r = o >= 0 ? o : n + o;
     if (!(r < 0 || r >= n))
       return P(e[r]);
   }
-  /** @see https://tc39.es/proposal-change-array-by-copy/#sec-%typedarray%.prototype.with */
   with(t, e) {
     $(this);
     const n = v(this), o = k(n), r = ut(t), s = r >= 0 ? r : o + r, a = +e;
@@ -1501,7 +1456,6 @@ class I {
     ), p = v(l);
     return p[s] = it(a), l;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.map */
   map(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0], s = Lt(n, I);
@@ -1522,11 +1476,9 @@ class I {
       a[u] = K(t, r, [l, u, this]);
     }
     return (
-      /** @type {any} */
       a
     );
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.filter */
   filter(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0], s = [];
@@ -1535,10 +1487,9 @@ class I {
       K(t, r, [p, l, this]) && Ei(s, p);
     }
     const a = Lt(n, I), u = new a(s);
-    return Rt(u), /** @type {any} */
+    return Rt(u),
     u;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.reduce */
   reduce(t, ...e) {
     $(this);
     const n = v(this), o = k(n);
@@ -1555,7 +1506,6 @@ class I {
       );
     return r;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.reduceright */
   reduceRight(t, ...e) {
     $(this);
     const n = v(this), o = k(n);
@@ -1572,7 +1522,6 @@ class I {
       );
     return r;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.foreach */
   forEach(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1583,7 +1532,6 @@ class I {
         this
       ]);
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.find */
   find(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1593,7 +1541,6 @@ class I {
         return a;
     }
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.findindex */
   findIndex(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1604,7 +1551,6 @@ class I {
     }
     return -1;
   }
-  /** @see https://tc39.es/proposal-array-find-from-last/index.html#sec-%typedarray%.prototype.findlast */
   findLast(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1614,7 +1560,6 @@ class I {
         return a;
     }
   }
-  /** @see https://tc39.es/proposal-array-find-from-last/index.html#sec-%typedarray%.prototype.findlastindex */
   findLastIndex(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1625,7 +1570,6 @@ class I {
     }
     return -1;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.every */
   every(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1638,7 +1582,6 @@ class I {
         return !1;
     return !0;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.some */
   some(t, ...e) {
     $(this);
     const n = v(this), o = k(n), r = e[0];
@@ -1651,7 +1594,6 @@ class I {
         return !0;
     return !1;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.set */
   set(t, ...e) {
     $(this);
     const n = v(this), o = ut(e[0]);
@@ -1682,13 +1624,11 @@ class I {
     for (let u = 0; u < a; ++u)
       n[u + o] = it(s[u]);
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.reverse */
   reverse() {
     $(this);
     const t = v(this);
     return He(t), this;
   }
-  /** @see https://tc39.es/proposal-change-array-by-copy/#sec-%typedarray%.prototype.toReversed */
   toReversed() {
     $(this);
     const t = v(this), e = new j(
@@ -1702,7 +1642,6 @@ class I {
     ), o = v(n);
     return He(o), n;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.fill */
   fill(t, ...e) {
     $(this);
     const n = v(this);
@@ -1712,19 +1651,16 @@ class I {
       ...Dt(e)
     ), this;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.copywithin */
   copyWithin(t, e, ...n) {
     $(this);
     const o = v(this);
     return Hi(o, t, e, ...Dt(n)), this;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.sort */
   sort(t) {
     $(this);
     const e = v(this), n = t !== void 0 ? t : Ze;
     return Ve(e, (o, r) => n(P(o), P(r))), this;
   }
-  /** @see https://tc39.es/proposal-change-array-by-copy/#sec-%typedarray%.prototype.toSorted */
   toSorted(t) {
     $(this);
     const e = v(this);
@@ -1741,7 +1677,6 @@ class I {
     ), s = v(r);
     return Ve(s, (a, u) => n(P(a), P(u))), r;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.slice */
   slice(t, e) {
     $(this);
     const n = v(this), o = Lt(n, I);
@@ -1772,11 +1707,9 @@ class I {
     for (; u < l; )
       c[d] = P(n[u]), ++u, ++d;
     return (
-      /** @type {any} */
       c
     );
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.subarray */
   subarray(t, e) {
     $(this);
     const n = v(this), o = Lt(n, I), r = new j(
@@ -1788,10 +1721,9 @@ class I {
       _t(s),
       k(s)
     );
-    return Rt(a), /** @type {any} */
+    return Rt(a),
     a;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.indexof */
   indexOf(t, ...e) {
     $(this);
     const n = v(this), o = k(n);
@@ -1804,7 +1736,6 @@ class I {
         return s;
     return -1;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.lastindexof */
   lastIndexOf(t, ...e) {
     $(this);
     const n = v(this), o = k(n);
@@ -1817,7 +1748,6 @@ class I {
         return s;
     return -1;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.includes */
   includes(t, ...e) {
     $(this);
     const n = v(this), o = k(n);
@@ -1833,23 +1763,19 @@ class I {
     }
     return !1;
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.join */
   join(t) {
     $(this);
     const e = v(this), n = tn(e);
     return Si(n, t);
   }
-  /** @see https://tc39.es/ecma262/#sec-%typedarray%.prototype.tolocalestring */
   toLocaleString(...t) {
     $(this);
     const e = v(this), n = tn(e);
     return Ai(n, ...Dt(t));
   }
-  /** @see https://tc39.es/ecma262/#sec-get-%typedarray%.prototype-@@tostringtag */
   get [Pe]() {
     if (wt(this))
       return (
-        /** @type {any} */
         "Float16Array"
       );
   }
@@ -1873,7 +1799,7 @@ function pr(i) {
   return i.op === "concat" ? i.inputs : [i.input];
 }
 function fr(i) {
-  const t = /* @__PURE__ */ new Map();
+  const t = new Map();
   for (const e of i.nodes)
     for (const n of pr(e)) {
       const o = t.get(n) ?? [];
@@ -1887,7 +1813,7 @@ function ue(i, t, e) {
     return n[0];
 }
 function ye(i, t = {}) {
-  const e = i.spec, n = fr(e), o = new Map(e.nodes.map((p) => [p.id, p])), r = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new Map();
+  const e = i.spec, n = fr(e), o = new Map(e.nodes.map((p) => [p.id, p])), r = new Set(), s = new Map();
   let a = 0, u = 0;
   if (t.fuseConvPool !== !1)
     for (const p of e.nodes) {
@@ -1947,7 +1873,7 @@ function en(i, t) {
 function hr(i, t, e, n) {
   if (!Number.isInteger(t) || t <= 0 || !Number.isInteger(e) || e <= 0)
     throw new Error(`Invalid model input size ${t}x${e}`);
-  const o = ye(i, n), r = { width: t, height: e, channels: i.inputChannels }, s = /* @__PURE__ */ new Map([
+  const o = ye(i, n), r = { width: t, height: e, channels: i.inputChannels }, s = new Map([
     [i.spec.input, r]
   ]), a = [], u = (c, f) => {
     const d = s.get(c);
@@ -2008,7 +1934,7 @@ function hr(i, t, e, n) {
     }
     s.set(c.id, f), a.push(f);
   }
-  const l = /* @__PURE__ */ new Map();
+  const l = new Map();
   o.nodes.forEach((c, f) => {
     for (const d of dr(c)) l.set(d, f);
   }), l.set(i.spec.output, o.nodes.length);
@@ -2021,7 +1947,7 @@ function hr(i, t, e, n) {
 }
 class Yn {
   constructor() {
-    g(this, "_stats", /* @__PURE__ */ new Map());
+    g(this, "_stats", new Map());
   }
   track(t, e) {
     let n = this._stats.get(t);
@@ -2030,7 +1956,7 @@ class Yn {
       destroyed: 0,
       live: 0,
       peakLive: 0,
-      resources: /* @__PURE__ */ new Set()
+      resources: new Set()
     }, this._stats.set(t, n)), n.resources.has(e) || (n.resources.add(e), n.created++, n.live++, n.peakLive = Math.max(n.peakLive, n.live)), e;
   }
   release(t, e, n) {
@@ -2059,10 +1985,10 @@ class Yn {
     return { live: e, created: n, destroyed: o, peakLive: r, pending: t, byKind: s };
   }
 }
-const nn = /* @__PURE__ */ new WeakMap();
+const nn = new WeakMap();
 function gr(i) {
   let t = nn.get(i);
-  return t || (t = { ready: /* @__PURE__ */ new Map(), pending: /* @__PURE__ */ new Map() }, nn.set(i, t)), t;
+  return t || (t = { ready: new Map(), pending: new Map() }, nn.set(i, t)), t;
 }
 const Y = 8, Q = 8, G = 4, yt = Q * G, J = Q, q = 8, S = 8, Z = S + 2;
 function Ue(i, t) {
@@ -2181,7 +2107,6 @@ function gt(i, t) {
 }
 function Nt(i, t, e) {
   return e === "fp32" ? (
-    /* wgsl */
     `
 let inputValue = vec4<f32>(${i});
 let weightBase = ${t};
@@ -2191,7 +2116,6 @@ acc = fma(vec4<f32>(weights[weightBase + 2u]), vec4<f32>(inputValue.z), acc);
 acc = fma(vec4<f32>(weights[weightBase + 3u]), vec4<f32>(inputValue.w), acc);
 `
   ) : (
-    /* wgsl */
     `
 let inputValue = vec4<f16>(${i});
 let weightBase = ${t};
@@ -2215,7 +2139,6 @@ acc = fma(subgroupBroadcast(weights[weightBase + 1u], 0u), vec4<f32>(inputValue.
 acc = fma(subgroupBroadcast(weights[weightBase + 2u], 0u), vec4<f32>(inputValue.z), acc);
 acc = fma(subgroupBroadcast(weights[weightBase + 3u], 0u), vec4<f32>(inputValue.w), acc);`;
   return (
-    /* wgsl */
     `
 let inputValue = ${n}(${i});
 let weightBase = ${t};
@@ -2225,7 +2148,6 @@ ${o}
 }
 function Xn(i) {
   return i === "fp16" ? (
-    /* wgsl */
     `
     var partial: array<vec4<f16>, ${G}>;
     for (var row = 0u; row < ${G}u; row++) {
@@ -2266,7 +2188,6 @@ function Xn(i) {
     }
 `
   ) : (
-    /* wgsl */
     `
     for (var tileK = 0u; tileK < ${q}u; tileK++) {
       let weightBase =
@@ -2307,7 +2228,6 @@ function wr(i, t, e, n, o) {
     t
   );
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   inputWidth: u32,
@@ -2358,7 +2278,6 @@ function xr(i, t, e, n, o) {
     t
   );
   return (
-    /* wgsl */
     `${ot(i)}
 enable subgroups;
 struct Params {
@@ -2415,7 +2334,6 @@ function br(i, t, e, n, o) {
     t
   ), u = Z * Z * n, l = S * S;
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   inputWidth: u32,
@@ -2507,7 +2425,6 @@ function $r(i, t, e, n, o) {
     t
   ), u = Q * Q, l = yt * q, p = q * J * 4;
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   inputWidth: u32,
@@ -2628,7 +2545,6 @@ fn main(
 function kr(i, t, e, n) {
   const o = F(i), r = gt("acc", t);
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   inputWidth: u32,
@@ -2685,7 +2601,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 function Br(i, t) {
   const e = F(i);
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   inputWidth: u32,
@@ -2731,7 +2646,6 @@ function Pr(i, t, e, n, o) {
     gt("acc[row]", t),
     i
   ), u = Q * Q, l = yt * q, p = q * J * 4, c = (f, d) => (
-    /* wgsl */
     `
           {
             let sourceBlock = ${d};
@@ -2744,7 +2658,6 @@ function Pr(i, t, e, n, o) {
           }`
   );
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   outputWidth: u32,
@@ -2870,7 +2783,6 @@ function Ir(i, t, e, n, o) {
   const r = F(i), s = e[0] + e[1], a = (l, p) => {
     const c = l === n;
     return (
-      /* wgsl */
       `
       {
         let sourceX = ${c ? "u32(inputX) / 2u" : "u32(inputX)"};
@@ -2892,7 +2804,6 @@ function Ir(i, t, e, n, o) {
     i
   );
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   outputWidth: u32,
@@ -2938,7 +2849,6 @@ function Tr(i, t, e, n, o) {
     gt("acc", t),
     i
   ), p = (c, f) => (
-    /* wgsl */
     `
       let sourceBlock = ${f};
       let sourceIndex =
@@ -2947,7 +2857,6 @@ function Tr(i, t, e, n, o) {
       value = input${c}[sourceIndex];`
   );
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   outputWidth: u32,
@@ -3048,7 +2957,6 @@ function sn(i, t) {
   }).join(`
   `), r = t, s = t + 1;
   return (
-    /* wgsl */
     `${ot(i)}
 struct Params {
   width: u32,
@@ -3101,11 +3009,11 @@ class Er {
     g(this, "maxSpatialInputBlocks");
     g(this, "subgroupsAvailable");
     g(this, "_model");
-    g(this, "_packedConvs", /* @__PURE__ */ new Map());
+    g(this, "_packedConvs", new Map());
     g(this, "_pipelineCache");
     g(this, "_pipelinePromises");
-    g(this, "_executionCache", /* @__PURE__ */ new Map());
-    g(this, "_retiredExecutions", /* @__PURE__ */ new Set());
+    g(this, "_executionCache", new Map());
+    g(this, "_retiredExecutions", new Set());
     g(this, "_clock", 0);
     g(this, "_shapeCacheSize");
     g(this, "_profileNextExecution", !1);
@@ -3296,7 +3204,6 @@ class Er {
     const { key: n, code: o } = this._nodePipelineSpec(t, e);
     return this._pipeline(n, o);
   }
-  /** Compiles all shape-independent kernels before the model reports ready. */
   async prepare() {
     if (this._disposed) throw new Error("Native OIDN executor is disposed");
     const t = ye(this._model, { fuseConvPool: !1 }), e = this._model.inputChannels / 3, n = [
@@ -3315,7 +3222,7 @@ class Er {
   _createExecution(t, e) {
     const n = hr(this._model, t, e, {
       fuseConvPool: !1
-    }), o = /* @__PURE__ */ new Map(), r = [], s = /* @__PURE__ */ new Map();
+    }), o = new Map(), r = [], s = new Map();
     n.nodes.forEach((l, p) => {
       for (const c of Cr(l)) s.set(c, p);
     }), s.set(n.spec.output, n.nodes.length);
@@ -3487,7 +3394,6 @@ class Er {
     }
     return o.lastUsed = ++this._clock, o;
   }
-  /** Captures per-pass GPU timestamps for the next execute call when supported. */
   profileNextExecution() {
     return this._device.features.has("timestamp-query") ? (this._profileNextExecution = !0, !0) : !1;
   }
@@ -3621,7 +3527,6 @@ class Er {
       }
     })()), r.valueBuffers.get(r.plan.spec.output);
   }
-  /** Compatibility path for ImageData/HDR arrays without TensorFlow.js. */
   async executeCPU(t, e, n) {
     const o = e * n * this._model.inputChannels;
     if (t.length !== o)
@@ -3703,10 +3608,10 @@ class Er {
     }
   }
 }
-const an = /* @__PURE__ */ new WeakMap();
+const an = new WeakMap();
 function Ar(i, t) {
   let e = an.get(i);
-  e || (e = /* @__PURE__ */ new Map(), an.set(i, e));
+  e || (e = new Map(), an.set(i, e));
   let n = e.get(t);
   if (!n) {
     const o = i.createShaderModule({
@@ -3795,7 +3700,6 @@ function Nr(i) {
   }).join(`
   `);
   return (
-    /* wgsl */
     `enable f16;
 struct Params { width: u32, height: u32, channels: u32, padding: u32 }
 ${t}
@@ -3821,7 +3725,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 function Mr() {
   return (
-    /* wgsl */
     `enable f16;
 struct Params { width: u32, height: u32, padding0: u32, padding1: u32 }
 @group(0) @binding(0) var<storage, read> inputData: array<f16>;
@@ -3861,9 +3764,9 @@ class Wr {
     g(this, "support");
     g(this, "_context");
     g(this, "_builderConstructor");
-    g(this, "_shapeCache", /* @__PURE__ */ new Map());
-    g(this, "_shapePromises", /* @__PURE__ */ new Map());
-    g(this, "_retiredExecutions", /* @__PURE__ */ new Set());
+    g(this, "_shapeCache", new Map());
+    g(this, "_shapePromises", new Map());
+    g(this, "_retiredExecutions", new Set());
     g(this, "_pendingCreationCount", 0);
     g(this, "_shapeCacheSize");
     g(this, "_clock", 0);
@@ -3940,7 +3843,7 @@ class Wr {
   }
   async _createExecution(t, e) {
     if (this._disposed) throw new Error("OIDN WebNN executor is disposed");
-    const n = new this._builderConstructor(this._context), o = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map();
+    const n = new this._builderConstructor(this._context), o = new Map(), r = new Map();
     o.set(
       this._model.spec.input,
       n.input("input", {
@@ -4090,7 +3993,6 @@ class Wr {
     }
     return o.lastUsed = ++this._clock, o;
   }
-  /** Compiles common tile shapes while the host still reports model loading. */
   async prewarm(t) {
     for (const e of t)
       await this._execution(e.width, e.height);
@@ -4236,8 +4138,6 @@ function Gt(i) {
 class Lr {
   constructor(t, e, n = {}) {
     g(this, "_device");
-    // TODO calculate the tile size from memory size
-    // https://github.com/RenderKit/oidn/blob/713ec7838ba650f99e0a896549c0dca5eeb3652d/core/unet_filter.cpp#L287
     g(this, "_tileWidth", 0);
     g(this, "_tileHeight", 0);
     g(this, "_tileOverlapX", 0);
@@ -4276,7 +4176,6 @@ class Lr {
   getDevice() {
     return this._device;
   }
-  /** Completes backend compilation before first interactive use. */
   async prepare() {
     if (this._webNNExecutor) {
       await this._webNNExecutor.prepare();
@@ -4323,7 +4222,6 @@ class Lr {
       lastExecution: this._lastExecution
     };
   }
-  /** Captures per-node GPU timestamps for the next native tile execution. */
   profileNextExecution() {
     var t;
     return ((t = this._nativeExecutor) == null ? void 0 : t.profileNextExecution()) ?? !1;
@@ -4518,7 +4416,6 @@ class Lr {
       };
       r == null || r(
         A,
-        // Is undefined if using webgpu buffer
         b,
         new ne(B * d, E * h, d, h),
         B + E * y,
@@ -4580,8 +4477,6 @@ async function Rr() {
     maxComputeInvocationsPerWorkgroup: o.maxComputeInvocationsPerWorkgroup
   };
   const r = await t.requestDevice(e), s = (
-    // requestAdapterInfo is deprecated
-    // @ts-ignore
     t.info ?? await ((a = t.requestAdapterInfo) == null ? void 0 : a.call(t))
   );
   return Vn(r, s);

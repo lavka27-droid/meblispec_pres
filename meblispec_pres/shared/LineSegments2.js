@@ -33,7 +33,7 @@
 			super( geometry, material );
 			this.type = 'LineSegments2';
 
-		} // for backwards-compatability, but could be a method of THREE.LineSegmentsGeometry...
+		}
 
 
 		computeLineDistances() {
@@ -54,11 +54,11 @@
 
 			}
 
-			const instanceDistanceBuffer = new THREE.InstancedInterleavedBuffer( lineDistances, 2, 1 ); // d0, d1
+			const instanceDistanceBuffer = new THREE.InstancedInterleavedBuffer( lineDistances, 2, 1 );
 
-			geometry.setAttribute( 'instanceDistanceStart', new THREE.InterleavedBufferAttribute( instanceDistanceBuffer, 1, 0 ) ); // d0
+			geometry.setAttribute( 'instanceDistanceStart', new THREE.InterleavedBufferAttribute( instanceDistanceBuffer, 1, 0 ) );
 
-			geometry.setAttribute( 'instanceDistanceEnd', new THREE.InterleavedBufferAttribute( instanceDistanceBuffer, 1, 1 ) ); // d1
+			geometry.setAttribute( 'instanceDistanceEnd', new THREE.InterleavedBufferAttribute( instanceDistanceBuffer, 1, 1 ) );
 
 			return this;
 
@@ -82,13 +82,11 @@
 			const resolution = material.resolution;
 			const lineWidth = material.linewidth + threshold;
 			const instanceStart = geometry.attributes.instanceStart;
-			const instanceEnd = geometry.attributes.instanceEnd; // camera forward is negative
+			const instanceEnd = geometry.attributes.instanceEnd;
 
-			const near = - camera.near; // clip space is [ - 1, 1 ] so multiply by two to get the full
-			// width in clip space
+			const near = - camera.near;
 
-			const ssMaxWidth = 2.0 * Math.max( lineWidth / resolution.width, lineWidth / resolution.height ); //
-			// check if we intersect the sphere bounds
+			const ssMaxWidth = 2.0 * Math.max( lineWidth / resolution.width, lineWidth / resolution.height );
 
 			if ( geometry.boundingSphere === null ) {
 
@@ -98,13 +96,13 @@
 
 			_sphere.copy( geometry.boundingSphere ).applyMatrix4( matrixWorld );
 
-			const distanceToSphere = Math.max( camera.near, _sphere.distanceToPoint( ray.origin ) ); // get the w component to scale the world space line width
+			const distanceToSphere = Math.max( camera.near, _sphere.distanceToPoint( ray.origin ) );
 
 			_clipToWorldVector.set( 0, 0, - distanceToSphere, 1.0 ).applyMatrix4( camera.projectionMatrix );
 
 			_clipToWorldVector.multiplyScalar( 1.0 / _clipToWorldVector.w );
 
-			_clipToWorldVector.applyMatrix4( camera.projectionMatrixInverse ); // increase the sphere bounds by the worst case line screen space width
+			_clipToWorldVector.applyMatrix4( camera.projectionMatrixInverse );
 
 
 			const sphereMargin = Math.abs( ssMaxWidth / _clipToWorldVector.w ) * 0.5;
@@ -114,8 +112,7 @@
 
 				return;
 
-			} //
-			// check if we intersect the box bounds
+			}
 
 
 			if ( geometry.boundingBox === null ) {
@@ -126,13 +123,13 @@
 
 			_box.copy( geometry.boundingBox ).applyMatrix4( matrixWorld );
 
-			const distanceToBox = Math.max( camera.near, _box.distanceToPoint( ray.origin ) ); // get the w component to scale the world space line width
+			const distanceToBox = Math.max( camera.near, _box.distanceToPoint( ray.origin ) );
 
 			_clipToWorldVector.set( 0, 0, - distanceToBox, 1.0 ).applyMatrix4( camera.projectionMatrix );
 
 			_clipToWorldVector.multiplyScalar( 1.0 / _clipToWorldVector.w );
 
-			_clipToWorldVector.applyMatrix4( camera.projectionMatrixInverse ); // increase the sphere bounds by the worst case line screen space width
+			_clipToWorldVector.applyMatrix4( camera.projectionMatrixInverse );
 
 
 			const boxMargin = Math.abs( ssMaxWidth / _clipToWorldVector.w ) * 0.5;
@@ -147,13 +144,10 @@
 
 				return;
 
-			} //
-			// pick a point 1 unit out along the ray to avoid the ray origin
-			// sitting at the camera origin which will cause "w" to be 0 when
-			// applying the projection matrix.
+			}
 
 
-			ray.at( 1, _ssOrigin ); // ndc space [ - 1.0, 1.0 ]
+			ray.at( 1, _ssOrigin );
 
 			_ssOrigin.w = 1;
 
@@ -161,7 +155,7 @@
 
 			_ssOrigin.applyMatrix4( projectionMatrix );
 
-			_ssOrigin.multiplyScalar( 1 / _ssOrigin.w ); // screen space
+			_ssOrigin.multiplyScalar( 1 / _ssOrigin.w );
 
 
 			_ssOrigin.x *= resolution.x / 2;
@@ -179,11 +173,11 @@
 				_end4.fromBufferAttribute( instanceEnd, i );
 
 				_start.w = 1;
-				_end.w = 1; // camera space
+				_end.w = 1;
 
 				_start4.applyMatrix4( _mvMatrix );
 
-				_end4.applyMatrix4( _mvMatrix ); // skip the segment if it's entirely behind the camera
+				_end4.applyMatrix4( _mvMatrix );
 
 
 				var isBehindCameraNear = _start4.z > near && _end4.z > near;
@@ -192,7 +186,7 @@
 
 					continue;
 
-				} // trim the segment if it extends behind camera near
+				}
 
 
 				if ( _start4.z > near ) {
@@ -209,23 +203,23 @@
 
 					_end4.lerp( _start4, t );
 
-				} // clip space
+				}
 
 
 				_start4.applyMatrix4( projectionMatrix );
 
-				_end4.applyMatrix4( projectionMatrix ); // ndc space [ - 1.0, 1.0 ]
+				_end4.applyMatrix4( projectionMatrix );
 
 
 				_start4.multiplyScalar( 1 / _start4.w );
 
-				_end4.multiplyScalar( 1 / _end4.w ); // screen space
+				_end4.multiplyScalar( 1 / _end4.w );
 
 
 				_start4.x *= resolution.x / 2;
 				_start4.y *= resolution.y / 2;
 				_end4.x *= resolution.x / 2;
-				_end4.y *= resolution.y / 2; // create 2d segment
+				_end4.y *= resolution.y / 2;
 
 				_line.start.copy( _start4 );
 
@@ -233,11 +227,11 @@
 
 				_line.end.copy( _end4 );
 
-				_line.end.z = 0; // get closest point on ray to segment
+				_line.end.z = 0;
 
 				const param = _line.closestPointToPointParameter( _ssOrigin3, true );
 
-				_line.at( param, _closestPoint ); // check if the intersection point is within clip space
+				_line.at( param, _closestPoint );
 
 
 				const zPos = THREE.MathUtils.lerp( _start4.z, _end4.z, param );

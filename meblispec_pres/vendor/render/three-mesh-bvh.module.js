@@ -1,75 +1,29 @@
-// three-mesh-bvh 0.9.15 (MIT, Garrett Johnson, github.com/gkjohnson/three-mesh-bvh) — сборка npm build/index.module.js без изменений кода. Лицензия — LICENSE-three-mesh-bvh.
 import { Box3, Matrix4, BufferAttribute, Vector3, Vector2, Plane, Line3, Triangle, REVISION, BackSide, DoubleSide, Ray, FrontSide, BufferGeometry, Sphere, Mesh, Object3D, Group, LineBasicMaterial, MeshBasicMaterial, Line, LineSegments, LineLoop, Points, BatchedMesh, RGBAFormat, RGFormat, RedFormat, RGBAIntegerFormat, RGIntegerFormat, RedIntegerFormat, DataTexture, NearestFilter, IntType, UnsignedIntType, FloatType, UnsignedByteType, UnsignedShortType, ByteType, ShortType, Vector4, Matrix3 } from 'three';
 
-// Split strategy constants
 
-/**
- * Option for splitting each BVH node down the center of the longest axis of the bounds.
- *
- * This is the fastest construction option and will yield a good, performant bounds.
- * @type {number}
- */
 const CENTER = 0;
 
-/**
- * Option for splitting each BVH node at the average point along the longest axis for
- * all triangle centroids in the bounds.
- *
- * This strategy may be better than `CENTER` with some geometry.
- * @type {number}
- */
 const AVERAGE = 1;
 
-/**
- * Option to use a Surface Area Heuristic to split the bounds more optimally. This SAH
- * implementation tests 32 discrete splits in each node along each axis to determine
- * which split is the lowest cost.
- *
- * This is the slowest construction option but will yield the best bounds of the three
- * options and use the least memory.
- * @type {number}
- */
 const SAH = 2;
 
-// Traversal constants
 
-/**
- * Indicates the shape did not intersect the given bounding box.
- * @type {number}
- */
 const NOT_INTERSECTED = 0;
 
-/**
- * Indicates the shape did intersect the given bounding box.
- * @type {number}
- */
 const INTERSECTED = 1;
 
-/**
- * Indicate the shape entirely contains the given bounding box.
- * @type {number}
- */
 const CONTAINED = 2;
 
-// SAH cost constants
-// TODO: hone these costs more. The relative difference between them should be the
-// difference in measured time to perform a primitive intersection vs traversing
-// bounds.
-// TODO: could be tuned per primitive type (triangles vs lines vs points)
 const PRIMITIVE_INTERSECT_COST = 1.25;
 const TRAVERSAL_COST = 1;
 
 
-// Build constants
 const BYTES_PER_NODE = 6 * 4 + 4 + 4;
 const UINT32_PER_NODE = BYTES_PER_NODE / 4;
 const IS_LEAFNODE_FLAG = 0xFFFF;
 
-// Bit masks for 32 bit node data
 const LEAFNODE_MASK_32 = IS_LEAFNODE_FLAG << 16;
 
-// EPSILON for computing floating point error during build
-// https://en.wikipedia.org/wiki/Machine_epsilon#Values_for_standard_hardware_floating_point_arithmetics
 const FLOAT32_EPSILON = Math.pow( 2, - 24 );
 
 const SKIP_GENERATION = Symbol( 'SKIP_GENERATION' );
@@ -129,14 +83,12 @@ function getLongestEdgeIndex( bounds ) {
 
 }
 
-// copies bounds a into bounds b
 function copyBounds( source, target ) {
 
 	target.set( source );
 
 }
 
-// sets bounds target to the union of bounds a and b
 function unionBounds( a, b, target ) {
 
 	let aVal, bVal;
@@ -144,12 +96,10 @@ function unionBounds( a, b, target ) {
 
 		const d3 = d + 3;
 
-		// set the minimum values
 		aVal = a[ d ];
 		bVal = b[ d ];
 		target[ d ] = aVal < bVal ? aVal : bVal;
 
-		// set the max values
 		aVal = a[ d3 ];
 		bVal = b[ d3 ];
 		target[ d3 ] = aVal > bVal ? aVal : bVal;
@@ -158,7 +108,6 @@ function unionBounds( a, b, target ) {
 
 }
 
-// expands the given bounds by the provided primitive bounds
 function expandByPrimitiveBounds( startIndex, primitiveBounds, bounds ) {
 
 	for ( let d = 0; d < 3; d ++ ) {
@@ -185,7 +134,6 @@ function expandByPrimitiveBounds( startIndex, primitiveBounds, bounds ) {
 
 }
 
-// compute bounds surface area
 function computeSurfaceArea( bounds ) {
 
 	const d0 = bounds[ 3 ] - bounds[ 0 ];
@@ -214,17 +162,14 @@ function COUNT( n16, uint16Array ) {
 
 }
 
-// Returns the uint32-aligned offset of the left child node for performance
 function LEFT_NODE( n32 ) {
 
 	return n32 + UINT32_PER_NODE;
 
 }
 
-// Returns the uint32-aligned offset of the right child node for performance
 function RIGHT_NODE( n32, uint32Array ) {
 
-	// stored value is relative offset from parent, convert to absolute uint32 index
 	const relativeOffset = uint32Array[ n32 + 6 ];
 	return n32 + relativeOffset * UINT32_PER_NODE;
 
@@ -242,9 +187,6 @@ function BOUNDING_DATA_INDEX( n32 ) {
 
 }
 
-// computes the union of the bounds of all of the given primitives and puts the resulting box in "target".
-// A bounding box is computed for the centroids of the primitives, as well, and placed in "centroidTarget".
-// These are computed together to avoid redundant accesses to bounds array.
 function getBounds( primitiveBounds, offset, count, target, centroidTarget ) {
 
 	let minx = Infinity;
@@ -313,7 +255,7 @@ function getBounds( primitiveBounds, offset, count, target, centroidTarget ) {
 
 const BIN_COUNT = 32;
 const binsSort = ( a, b ) => a.candidate - b.candidate;
-const sahBins = /* @__PURE__ */ new Array( BIN_COUNT ).fill().map( () => {
+const sahBins = new Array( BIN_COUNT ).fill().map( () => {
 
 	return {
 
@@ -326,14 +268,13 @@ const sahBins = /* @__PURE__ */ new Array( BIN_COUNT ).fill().map( () => {
 	};
 
 } );
-const leftBounds = /* @__PURE__ */ new Float32Array( 6 );
+const leftBounds = new Float32Array( 6 );
 
 function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBounds, offset, count, strategy ) {
 
 	let axis = - 1;
 	let pos = 0;
 
-	// Center
 	if ( strategy === CENTER ) {
 
 		axis = getLongestEdgeIndex( centroidBoundingData );
@@ -357,7 +298,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 		const rootSurfaceArea = computeSurfaceArea( nodeBoundingData );
 		let bestCost = PRIMITIVE_INTERSECT_COST * count;
 
-		// iterate over all axes
 		const boundsOffset = primitiveBounds.offset || 0;
 		const cStart = ( offset - boundsOffset ) * 6;
 		const cEnd = ( offset + count - boundsOffset ) * 6;
@@ -368,15 +308,11 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 			const axisLength = axisRight - axisLeft;
 			const binWidth = axisLength / BIN_COUNT;
 
-			// If we have fewer primitives than we're planning to split then just check all
-			// the primitive positions because it will be faster.
 			if ( count < BIN_COUNT / 4 ) {
 
-				// initialize the bin candidates
 				const truncatedBins = [ ...sahBins ];
 				truncatedBins.length = count;
 
-				// set the candidates
 				let b = 0;
 				for ( let c = cStart; c < cEnd; c += 6, b ++ ) {
 
@@ -408,7 +344,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 				truncatedBins.sort( binsSort );
 
-				// remove redundant splits
 				let splitCount = count;
 				for ( let bi = 0; bi < splitCount; bi ++ ) {
 
@@ -422,7 +357,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 				}
 
-				// find the appropriate bin for each primitive and expand the bounds.
 				for ( let c = cStart; c < cEnd; c += 6 ) {
 
 					const center = primitiveBounds[ c + 2 * a ];
@@ -444,14 +378,12 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 				}
 
-				// expand all the bounds
 				for ( let bi = 0; bi < splitCount; bi ++ ) {
 
 					const bin = truncatedBins[ bi ];
 					const leftCount = bin.count;
 					const rightCount = count - bin.count;
 
-					// check the cost of this split
 					const leftBounds = bin.leftCacheBounds;
 					const rightBounds = bin.rightCacheBounds;
 
@@ -485,7 +417,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 			} else {
 
-				// reset the bins
 				for ( let i = 0; i < BIN_COUNT; i ++ ) {
 
 					const bin = sahBins[ i ];
@@ -502,14 +433,11 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 				}
 
-				// iterate over all center positions
 				for ( let c = cStart; c < cEnd; c += 6 ) {
 
 					const triCenter = primitiveBounds[ c + 2 * a ];
 					const relativeCenter = triCenter - axisLeft;
 
-					// in the partition function if the centroid lies on the split plane then it is
-					// considered to be on the right side of the split
 					let binIndex = ~ ~ ( relativeCenter / binWidth );
 					if ( binIndex >= BIN_COUNT ) binIndex = BIN_COUNT - 1;
 
@@ -520,7 +448,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 				}
 
-				// cache the unioned bounds from right to left so we don't have to regenerate them each time
 				const lastBin = sahBins[ BIN_COUNT - 1 ];
 				copyBounds( lastBin.bounds, lastBin.rightCacheBounds );
 				for ( let i = BIN_COUNT - 2; i >= 0; i -- ) {
@@ -541,7 +468,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 					const nextBin = sahBins[ i + 1 ];
 					const rightBounds = nextBin.rightCacheBounds;
 
-					// don't do anything with the bounds if the new bounds have no primitives
 					if ( binCount !== 0 ) {
 
 						if ( leftCount === 0 ) {
@@ -558,7 +484,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 					leftCount += binCount;
 
-					// check the cost of this split
 					let leftProb = 0;
 					let rightProb = 0;
 
@@ -603,7 +528,6 @@ function getOptimalSplit( nodeBoundingData, centroidBoundingData, primitiveBound
 
 }
 
-// returns the average coordinate on the specified axis of all the provided primitives
 function getAverage( primitiveBounds, offset, count, axis ) {
 
 	let avg = 0;
@@ -622,8 +546,6 @@ class BVHNode {
 
 	constructor() {
 
-		// internal nodes have boundingData, left, right, and splitAxis
-		// leaf nodes have offset and count (referring to primitives in the mesh geometry)
 
 		this.boundingData = new Float32Array( 6 );
 
@@ -631,9 +553,6 @@ class BVHNode {
 
 }
 
-// reorders the partition buffer such that for `count` elements after `offset`, elements on the left side of the split
-// will be on the left and elements on the right side of the split will be on the right. returns the index
-// of the first element on the right side, or offset + count if there are no elements on the right side.
 function partition( buffer, stride, primitiveBounds, offset, count, split ) {
 
 	let left = offset;
@@ -642,7 +561,6 @@ function partition( buffer, stride, primitiveBounds, offset, count, split ) {
 	const axisOffset = split.axis * 2;
 	const boundsOffset = primitiveBounds.offset || 0;
 
-	// hoare partitioning, see e.g. https://en.wikipedia.org/wiki/Quicksort#Hoare_partition_scheme
 	while ( true ) {
 
 		while ( left <= right && primitiveBounds[ ( left - boundsOffset ) * 6 + axisOffset ] < pos ) {
@@ -651,7 +569,6 @@ function partition( buffer, stride, primitiveBounds, offset, count, split ) {
 
 		}
 
-		// if a primitive center lies on the partition plane it is considered to be on the right side
 		while ( left <= right && primitiveBounds[ ( right - boundsOffset ) * 6 + axisOffset ] >= pos ) {
 
 			right --;
@@ -660,8 +577,6 @@ function partition( buffer, stride, primitiveBounds, offset, count, split ) {
 
 		if ( left < right ) {
 
-			// we need to swap all of the information associated with the primitives at index
-			// left and right; that's the elements in the partition buffer and the bounds
 			for ( let i = 0; i < stride; i ++ ) {
 
 				let t0 = buffer[ left * stride + i ];
@@ -670,7 +585,6 @@ function partition( buffer, stride, primitiveBounds, offset, count, split ) {
 
 			}
 
-			// swap bounds
 			for ( let i = 0; i < 6; i ++ ) {
 
 				const l = left - boundsOffset;
@@ -722,10 +636,6 @@ function populateBuffer( byteOffset, node, buffer ) {
 
 }
 
-// pack structure
-// boundingData  				: 6 float32
-// right / offset 				: 1 uint32
-// splitAxis / isLeaf + count 	: 1 uint32 / 2 uint16
 function _populateBuffer( byteOffset, node ) {
 
 	const node32Index = byteOffset / 4;
@@ -758,27 +668,22 @@ function _populateBuffer( byteOffset, node ) {
 
 		const { left, right, splitAxis } = node;
 
-		// fill in the left node contents
 		const leftByteOffset = byteOffset + BYTES_PER_NODE;
 		let rightByteOffset = _populateBuffer( leftByteOffset, left );
 
-		// calculate relative offset from parent to right child
 		const currentNodeIndex = byteOffset / BYTES_PER_NODE;
 		const rightNodeIndex = rightByteOffset / BYTES_PER_NODE;
 		const relativeRightIndex = rightNodeIndex - currentNodeIndex;
 
-		// check if the relative offset is too high
 		if ( relativeRightIndex > MAX_POINTER ) {
 
 			throw new Error( 'MeshBVH: Cannot store relative child node offset greater than 32 bits.' );
 
 		}
 
-		// fill in the right node contents (store as relative offset)
 		uint32Array[ node32Index + 6 ] = relativeRightIndex;
 		uint32Array[ node32Index + 7 ] = splitAxis;
 
-		// return the next available buffer pointer
 		return _populateBuffer( rightByteOffset, right );
 
 	}
@@ -787,7 +692,6 @@ function _populateBuffer( byteOffset, node ) {
 
 function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 
-	// expand variables
 	const {
 		maxDepth,
 		verbose,
@@ -800,7 +704,6 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 	const partitionBuffer = bvh.primitiveBuffer;
 	const partitionStride = bvh.primitiveBufferStride;
 
-	// generate intermediate variables
 	const cacheCentroidBoundingData = new Float32Array( 6 );
 	let reachedMaxDepth = false;
 
@@ -819,8 +722,6 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 
 	}
 
-	// either recursively splits the given node, creating left and right subtrees for it, or makes it a leaf node,
-	// recording the offset and count of its primitives and writing them into the reordered geometry index.
 	function splitNode( node, offset, count, centroidBoundingData = null, depth = 0 ) {
 
 		if ( ! reachedMaxDepth && depth >= maxDepth ) {
@@ -834,11 +735,8 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 
 		}
 
-		// A hard guarantee that no leaf exceeds "_strictLeafSize" primitives. When this node is over
-		// that limit it must keep splitting regardless of the heuristic.
 		const mustSplit = count > _strictLeafSize;
 
-		// early out if we've met our capacity - unless the strict guarantee still requires a split
 		if ( ( count <= targetLeafSize && ! mustSplit ) || depth >= maxDepth ) {
 
 			triggerProgress( offset + count );
@@ -848,13 +746,9 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 
 		}
 
-		// Find where to split the volume
 		const split = getOptimalSplit( node.boundingData, centroidBoundingData, primitiveBounds, offset, count, strategy );
 		let splitOffset = split.axis === - 1 ? - 1 : partition( partitionBuffer, partitionStride, primitiveBounds, offset, count, split );
 
-		// If the heuristic can't produce a usable split then make a leaf unless the strict guarantee requires the split -
-		// in which case force an arbitrary median split. The axis comes from the node bounds so parallel and serial
-		// builds produce identical trees.
 		if ( split.axis === - 1 || splitOffset === offset || splitOffset === offset + count ) {
 
 			if ( ! mustSplit ) {
@@ -871,10 +765,8 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 
 		}
 
-		// create the two new child nodes
 		node.splitAxis = split.axis;
 
-		// create the left child and compute its bounding box
 		const left = new BVHNode();
 		const lstart = offset;
 		const lcount = splitOffset - offset;
@@ -883,7 +775,6 @@ function buildTree( bvh, primitiveBounds, offset, count, options, loadRange ) {
 		getBounds( primitiveBounds, lstart, lcount, left.boundingData, cacheCentroidBoundingData );
 		splitNode( left, lstart, lcount, cacheCentroidBoundingData, depth + 1 );
 
-		// repeat for right
 		const right = new BVHNode();
 		const rstart = splitOffset;
 		const rcount = count - lcount;
@@ -902,7 +793,6 @@ function buildPackedTree( bvh, options ) {
 
 	const BufferConstructor = options.useSharedArrayBuffer ? SharedArrayBuffer : ArrayBuffer;
 
-	// get the range of buffer data to construct / arrange
 	const rootRanges = bvh.getRootRanges( options.range );
 	const firstRange = rootRanges[ 0 ];
 	const lastRange = rootRanges[ rootRanges.length - 1 ];
@@ -911,12 +801,10 @@ function buildPackedTree( bvh, options ) {
 		count: lastRange.offset + lastRange.count - firstRange.offset,
 	};
 
-	// construct the primitive bounds for sorting
 	const primitiveBounds = new Float32Array( 6 * fullRange.count );
 	primitiveBounds.offset = fullRange.offset;
 	bvh.computePrimitiveBounds( fullRange.offset, fullRange.count, primitiveBounds );
 
-	// Build BVH roots
 	bvh._roots = rootRanges.map( range => {
 
 		const root = buildTree( bvh, primitiveBounds, range.offset, range.count, options, fullRange );
@@ -1005,15 +893,14 @@ class _BufferStack {
 
 }
 
-const BufferStack = /* @__PURE__ */ new _BufferStack();
+const BufferStack = new _BufferStack();
 
 let _box1$1, _box2$1;
 const boxStack = [];
-const boxPool = /* @__PURE__ */ new PrimitivePool( () => new Box3() );
+const boxPool = new PrimitivePool( () => new Box3() );
 
 function shapecast( bvh, root, intersectsBounds, intersectsRange, boundsTraverseOrder, nodeOffset ) {
 
-	// setup
 	_box1$1 = boxPool.getPrimitive();
 	_box2$1 = boxPool.getPrimitive();
 	boxStack.push( _box1$1, _box2$1 );
@@ -1021,7 +908,6 @@ function shapecast( bvh, root, intersectsBounds, intersectsRange, boundsTraverse
 
 	const result = shapecastTraverse( 0, bvh.geometry, intersectsBounds, intersectsRange, boundsTraverseOrder, nodeOffset );
 
-	// cleanup
 	BufferStack.clearBuffer();
 	boxPool.releasePrimitive( _box1$1 );
 	boxPool.releasePrimitive( _box2$1 );
@@ -1046,7 +932,7 @@ function shapecastTraverse(
 	intersectsBoundsFunc,
 	intersectsRangeFunc,
 	nodeScoreFunc = null,
-	nodeIndexOffset = 0, // offset for unique node identifier
+	nodeIndexOffset = 0,
 	depth = 0
 ) {
 
@@ -1075,7 +961,6 @@ function shapecastTraverse(
 			box1 = _box1$1;
 			box2 = _box2$1;
 
-			// bounding data is not offset
 			arrayToBox( BOUNDING_DATA_INDEX( c1 ), float32Array, box1 );
 			arrayToBox( BOUNDING_DATA_INDEX( c2 ), float32Array, box2 );
 
@@ -1092,13 +977,11 @@ function shapecastTraverse(
 				score2 = temp;
 
 				box1 = box2;
-				// box2 is always set before use below
 
 			}
 
 		}
 
-		// Check box 1 intersection
 		if ( ! box1 ) {
 
 			box1 = _box1$1;
@@ -1136,8 +1019,6 @@ function shapecastTraverse(
 
 		if ( c1StopTraversal ) return true;
 
-		// Check box 2 intersection
-		// cached box2 will have been overwritten by previous traversal
 		box2 = _box2$1;
 		arrayToBox( BOUNDING_DATA_INDEX( c2 ), float32Array, box2 );
 
@@ -1173,14 +1054,11 @@ function shapecastTraverse(
 
 		return false;
 
-		// Define these inside the function so it has access to the local variables needed
-		// when converting to the buffer equivalents
 		function getLeftOffset( nodeIndex32 ) {
 
 			const { uint16Array, uint32Array } = BufferStack;
 			let nodeIndex16 = nodeIndex32 * 2;
 
-			// traverse until we find a leaf
 			while ( ! IS_LEAF( nodeIndex16, uint16Array ) ) {
 
 				nodeIndex32 = LEFT_NODE( nodeIndex32 );
@@ -1197,16 +1075,13 @@ function shapecastTraverse(
 			const { uint16Array, uint32Array } = BufferStack;
 			let nodeIndex16 = nodeIndex32 * 2;
 
-			// traverse until we find a leaf
 			while ( ! IS_LEAF( nodeIndex16, uint16Array ) ) {
 
-				// adjust offset to point to the right node
 				nodeIndex32 = RIGHT_NODE( nodeIndex32, uint32Array );
 				nodeIndex16 = nodeIndex32 * 2;
 
 			}
 
-			// return the end offset of the triangle range
 			return OFFSET( nodeIndex32, uint32Array ) + COUNT( nodeIndex16, uint16Array );
 
 		}
@@ -1215,14 +1090,14 @@ function shapecastTraverse(
 
 }
 
-const _bufferStack1 = /* @__PURE__ */ new BufferStack.constructor();
-const _bufferStack2 = /* @__PURE__ */ new BufferStack.constructor();
-const _boxPool = /* @__PURE__ */ new PrimitivePool( () => new Box3() );
-const _leftBox1 = /* @__PURE__ */ new Box3();
-const _rightBox1 = /* @__PURE__ */ new Box3();
+const _bufferStack1 = new BufferStack.constructor();
+const _bufferStack2 = new BufferStack.constructor();
+const _boxPool = new PrimitivePool( () => new Box3() );
+const _leftBox1 = new Box3();
+const _rightBox1 = new Box3();
 
-const _leftBox2 = /* @__PURE__ */ new Box3();
-const _rightBox2 = /* @__PURE__ */ new Box3();
+const _leftBox2 = new Box3();
+const _rightBox2 = new Box3();
 
 let _active = false;
 
@@ -1243,18 +1118,15 @@ function bvhcast( bvh, otherBvh, matrixToLocal, intersectsRanges ) {
 	let nodeOffset2 = 0;
 	const invMat = new Matrix4().copy( matrixToLocal ).invert();
 
-	// iterate over the first set of roots
 	for ( let i = 0, il = roots.length; i < il; i ++ ) {
 
 		_bufferStack1.setBuffer( roots[ i ] );
 		nodeOffset2 = 0;
 
-		// prep the initial root box
 		const localBox = _boxPool.getPrimitive();
 		arrayToBox( BOUNDING_DATA_INDEX( 0 ), _bufferStack1.float32Array, localBox );
 		localBox.applyMatrix4( invMat );
 
-		// iterate over the second set of roots
 		for ( let j = 0, jl = otherRoots.length; j < jl; j ++ ) {
 
 			_bufferStack2.setBuffer( otherRoots[ j ] );
@@ -1276,7 +1148,6 @@ function bvhcast( bvh, otherBvh, matrixToLocal, intersectsRanges ) {
 
 		}
 
-		// release stack info
 		_boxPool.releasePrimitive( localBox );
 		_bufferStack1.clearBuffer();
 		nodeOffset1 += roots[ i ].byteLength / BYTES_PER_NODE;
@@ -1301,11 +1172,9 @@ function _traverse(
 	matrix1to2,
 	intersectsRangesFunc,
 
-	// offsets for ids
 	node1IndexOffset = 0,
 	node2IndexOffset = 0,
 
-	// tree depth
 	depth1 = 0,
 	depth2 = 0,
 
@@ -1314,7 +1183,6 @@ function _traverse(
 
 ) {
 
-	// get the buffer stacks associated with the current indices
 	let bufferStack1, bufferStack2;
 	if ( reversed ) {
 
@@ -1328,7 +1196,6 @@ function _traverse(
 
 	}
 
-	// get the local instances of the typed buffers
 	const
 		float32Array1 = bufferStack1.float32Array,
 		uint32Array1 = bufferStack1.uint32Array,
@@ -1344,9 +1211,6 @@ function _traverse(
 	let result = false;
 	if ( isLeaf2 && isLeaf1 ) {
 
-		// if both bounds are leaf nodes then fire the callback if the boxes intersect
-		// Note the "nodeIndex" values are just intended to be used as unique identifiers in the tree and
-		// not used for accessing data
 		if ( reversed ) {
 
 			result = intersectsRangesFunc(
@@ -1369,22 +1233,16 @@ function _traverse(
 
 	} else if ( isLeaf2 ) {
 
-		// SWAP
-		// If we've traversed to the leaf node on the other bvh then we need to swap over
-		// to traverse down the first one
 
-		// get the new box to use
 		const newBox = _boxPool.getPrimitive();
 		arrayToBox( BOUNDING_DATA_INDEX( node2Index32 ), float32Array2, newBox );
 		newBox.applyMatrix4( matrix2to1 );
 
-		// get the child bounds to check before traversal
 		const cl1 = LEFT_NODE( node1Index32 );
 		const cr1 = RIGHT_NODE( node1Index32, uint32Array1 );
 		arrayToBox( BOUNDING_DATA_INDEX( cl1 ), float32Array1, _leftBox1 );
 		arrayToBox( BOUNDING_DATA_INDEX( cr1 ), float32Array1, _rightBox1 );
 
-		// precompute the intersections otherwise the global boxes will be modified during traversal
 		const intersectCl1 = newBox.intersectsBox( _leftBox1 );
 		const intersectCr1 = newBox.intersectsBox( _rightBox1 );
 		result = (
@@ -1405,10 +1263,7 @@ function _traverse(
 
 	} else {
 
-		// if neither are leaves then we should swap if one of the children does not
-		// intersect with the current bounds
 
-		// get the child bounds to check
 		const cl2 = LEFT_NODE( node2Index32 );
 		const cr2 = RIGHT_NODE( node2Index32, uint32Array2 );
 		arrayToBox( BOUNDING_DATA_INDEX( cl2 ), float32Array2, _leftBox2 );
@@ -1418,7 +1273,6 @@ function _traverse(
 		const rightIntersects = currBox.intersectsBox( _rightBox2 );
 		if ( leftIntersects && rightIntersects ) {
 
-			// continue to traverse both children if they both intersect
 			result = _traverse(
 				node1Index32, cl2, matrix2to1, matrix1to2, intersectsRangesFunc,
 				node1IndexOffset, node2IndexOffset, depth1, depth2 + 1,
@@ -1433,7 +1287,6 @@ function _traverse(
 
 			if ( isLeaf1 ) {
 
-				// if the current box is a leaf then just continue
 				result = _traverse(
 					node1Index32, cl2, matrix2to1, matrix1to2, intersectsRangesFunc,
 					node1IndexOffset, node2IndexOffset, depth1, depth2 + 1,
@@ -1442,8 +1295,6 @@ function _traverse(
 
 			} else {
 
-				// SWAP
-				// if only one box intersects then we have to swap to the other bvh to continue
 				const newBox = _boxPool.getPrimitive();
 				newBox.copy( _leftBox2 ).applyMatrix4( matrix2to1 );
 
@@ -1452,7 +1303,6 @@ function _traverse(
 				arrayToBox( BOUNDING_DATA_INDEX( cl1 ), float32Array1, _leftBox1 );
 				arrayToBox( BOUNDING_DATA_INDEX( cr1 ), float32Array1, _rightBox1 );
 
-				// precompute the intersections otherwise the global boxes will be modified during traversal
 				const intersectCl1 = newBox.intersectsBox( _leftBox1 );
 				const intersectCr1 = newBox.intersectsBox( _rightBox1 );
 				result = (
@@ -1477,7 +1327,6 @@ function _traverse(
 
 			if ( isLeaf1 ) {
 
-				// if the current box is a leaf then just continue
 				result = _traverse(
 					node1Index32, cr2, matrix2to1, matrix1to2, intersectsRangesFunc,
 					node1IndexOffset, node2IndexOffset, depth1, depth2 + 1,
@@ -1486,8 +1335,6 @@ function _traverse(
 
 			} else {
 
-				// SWAP
-				// if only one box intersects then we have to swap to the other bvh to continue
 				const newBox = _boxPool.getPrimitive();
 				newBox.copy( _rightBox2 ).applyMatrix4( matrix2to1 );
 
@@ -1496,7 +1343,6 @@ function _traverse(
 				arrayToBox( BOUNDING_DATA_INDEX( cl1 ), float32Array1, _leftBox1 );
 				arrayToBox( BOUNDING_DATA_INDEX( cr1 ), float32Array1, _rightBox1 );
 
-				// precompute the intersections otherwise the global boxes will be modified during traversal
 				const intersectCl1 = newBox.intersectsBox( _leftBox1 );
 				const intersectCr1 = newBox.intersectsBox( _rightBox1 );
 				result = (
@@ -1591,7 +1437,6 @@ const BVHTraversalHelper = new ( class {
 
 		};
 
-		// internal recursive walk - the public "traverseBuffer" wraps this with the re-entrancy guard
 		const walk = ( callback, node32Index, depth ) => {
 
 			const node16Index = node32Index * 2;
@@ -1655,56 +1500,14 @@ const BVHTraversalHelper = new ( class {
 
 } )();
 
-/** @import { Matrix4 } from 'three' */
 
-const _tempBox = /* @__PURE__ */ new Box3();
-const _tempBuffer = /* @__PURE__ */ new Float32Array( 6 );
+const _tempBox = new Box3();
+const _tempBuffer = new Float32Array( 6 );
 
-/**
- * @callback BoundsTraverseOrderCallback
- * @param {Box3} box
- * @returns {number}
- */
 
-/**
- * @callback IntersectsBoundsCallback
- * @param {Box3} box
- * @param {boolean} isLeaf
- * @param {number|undefined} score
- * @param {number} depth
- * @param {number} nodeIndex
- * @returns {number}
- */
 
-/**
- * @callback IntersectsRangeCallback
- * @param {number} offset
- * @param {number} count
- * @param {boolean} contained
- * @param {number} depth
- * @param {number} nodeIndex
- * @param {Box3} box
- * @returns {boolean}
- */
 
-/**
- * @callback IntersectsRangesCallback
- * @param {number} offset1
- * @param {number} count1
- * @param {number} offset2
- * @param {number} count2
- * @param {number} depth1
- * @param {number} nodeIndex1
- * @param {number} depth2
- * @param {number} nodeIndex2
- * @returns {boolean}
- */
 
-/**
- * Abstract base class for BVH implementations. Provides core tree traversal and spatial query
- * methods. Subclasses implement primitive-specific logic by overriding `writePrimitiveBounds`
- * and related internal methods.
- */
 class BVH {
 
 	constructor() {
@@ -1736,26 +1539,20 @@ class BVH {
 
 	}
 
-	getRootRanges( /* range */ ) {
+	getRootRanges( ) {
 
-		// TODO: can we avoid passing range in here?
 		throw new Error( 'BVH: getRootRanges() not implemented' );
 
 	}
 
-	// write the i-th primitive bounds in a 6-value min / max format to the buffer
-	// starting at the given "writeOffset"
-	writePrimitiveBounds( /* i, buffer, writeOffset */ ) {
+	writePrimitiveBounds( ) {
 
 		throw new Error( 'BVH: writePrimitiveBounds() not implemented' );
 
 	}
 
-	// writes the union bounds of all primitives in the given range in a min / max format
-	// to the buffer
 	writePrimitiveRangeBounds( offset, count, targetBuffer, baseIndex ) {
 
-		// Initialize bounds
 		let minX = Infinity;
 		let minY = Infinity;
 		let minZ = Infinity;
@@ -1763,12 +1560,10 @@ class BVH {
 		let maxY = - Infinity;
 		let maxZ = - Infinity;
 
-		// compute union of all bounds
 		for ( let i = offset, end = offset + count; i < end; i ++ ) {
 
 			this.writePrimitiveBounds( i, _tempBuffer, 0 );
 
-			// compute union
 			const [ lx, ly, lz, rx, ry, rz ] = _tempBuffer;
 			if ( lx < minX ) minX = lx;
 			if ( rx > maxX ) maxX = rx;
@@ -1779,7 +1574,6 @@ class BVH {
 
 		}
 
-		// write bounds
 		targetBuffer[ baseIndex + 0 ] = minX;
 		targetBuffer[ baseIndex + 1 ] = minY;
 		targetBuffer[ baseIndex + 2 ] = minZ;
@@ -1798,7 +1592,6 @@ class BVH {
 
 			this.writePrimitiveBounds( i, _tempBuffer, 0 );
 
-			// construction primitive bounds requires a center + half extents format
 			const [ lx, ly, lz, rx, ry, rz ] = _tempBuffer;
 
 			const cx = ( lx + rx ) / 2;
@@ -1823,17 +1616,11 @@ class BVH {
 
 	}
 
-	/**
-	 * Adjusts all primitive offsets stored in the BVH leaf nodes by the given value. Useful when
-	 * geometry buffers have been shifted or compacted (e.g. when merging geometries).
-	 * @param {number} offset
-	 */
 	shiftPrimitiveOffsets( offset ) {
 
 		const indirectBuffer = this._indirectBuffer;
 		if ( indirectBuffer ) {
 
-			// the offsets are embedded in the indirect buffer
 			for ( let i = 0, l = indirectBuffer.length; i < l; i ++ ) {
 
 				indirectBuffer[ i ] += offset;
@@ -1842,7 +1629,6 @@ class BVH {
 
 		} else {
 
-			// offsets are embedded in the leaf nodes
 			const roots = this._roots;
 			for ( let rootIndex = 0; rootIndex < roots.length; rootIndex ++ ) {
 
@@ -1856,7 +1642,6 @@ class BVH {
 					const node16Index = 2 * node32Index;
 					if ( IS_LEAF( node16Index, uint16Array ) ) {
 
-						// offset value
 						uint32Array[ node32Index + 6 ] += offset;
 
 					}
@@ -1869,16 +1654,6 @@ class BVH {
 
 	}
 
-	/**
-	 * Traverses all nodes of the BVH, invoking a callback for each node.
-	 *
-	 * For leaf nodes the callback receives `( depth, isLeaf, boundingData, offset, count )`.
-	 * For internal nodes it receives `( depth, isLeaf, boundingData, splitAxis )` and may
-	 * return `true` to stop descending into that node's children.
-	 *
-	 * @param {Function} callback
-	 * @param {number} [rootIndex=0]
-	 */
 	traverse( callback, rootIndex = 0 ) {
 
 		BVHTraversalHelper.setBVH( this, rootIndex );
@@ -1887,18 +1662,10 @@ class BVH {
 
 	}
 
-	/**
-	 * Refits all BVH node bounds to reflect the current primitive positions. Faster than
-	 * rebuilding the BVH but produces a less optimal tree after large vertex deformations.
-	 */
-	refit( /* nodeIndices = null */ ) {
+	refit( ) {
 
-		// TODO: add support for "nodeIndices"
-		// if ( nodeIndices && Array.isArray( nodeIndices ) ) {
 
-		// 	nodeIndices = new Set( nodeIndices );
 
-		// }
 
 		const roots = this._roots;
 		for ( let rootIndex = 0, rootCount = roots.length; rootIndex < rootCount; rootIndex ++ ) {
@@ -1909,7 +1676,6 @@ class BVH {
 			const float32Array = new Float32Array( buffer );
 			const totalNodes = buffer.byteLength / BYTES_PER_NODE;
 
-			// Traverse nodes from right to left so children are updated before parents
 			for ( let nodeIndex = totalNodes - 1; nodeIndex >= 0; nodeIndex -- ) {
 
 				const nodeIndex32 = nodeIndex * UINT32_PER_NODE;
@@ -1918,12 +1684,10 @@ class BVH {
 
 				if ( isLeaf ) {
 
-					// get the bounds
 					const offset = OFFSET( nodeIndex32, uint32Array );
 					const count = COUNT( nodeIndex16, uint16Array );
 					this.writePrimitiveRangeBounds( offset, count, _tempBuffer, 0 );
 
-					// write directly to node bounds (already in min/max format)
 					float32Array.set( _tempBuffer, nodeIndex32 );
 
 				} else {
@@ -1931,7 +1695,6 @@ class BVH {
 					const left = LEFT_NODE( nodeIndex32 );
 					const right = RIGHT_NODE( nodeIndex32, uint32Array );
 
-					// Union the bounds of left and right children
 					for ( let i = 0; i < 3; i ++ ) {
 
 						const leftMin = float32Array[ left + i ];
@@ -1952,11 +1715,6 @@ class BVH {
 
 	}
 
-	/**
-	 * Computes the axis-aligned bounding box of all primitives in the BVH.
-	 * @param {Box3} target - Target box to write the result into.
-	 * @returns {Box3}
-	 */
 	getBoundingBox( target ) {
 
 		target.makeEmpty();
@@ -1973,24 +1731,8 @@ class BVH {
 
 	}
 
-	/**
-	 * A generalized traversal function for performing spatial queries against the BVH. Returns
-	 * `true` as soon as a primitive has been reported as intersected. The tree is traversed
-	 * depth-first; `boundsTraverseOrder` controls which child is visited first. Returning
-	 * `CONTAINED` from `intersectsBounds` skips further child traversal and intersects all
-	 * primitives in that subtree immediately.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
-	// TODO: see if we can get rid of "iterateFunc" here as well as the primitive so the function
-	// API aligns with the "shapecast" implementation
 	shapecast( callbacks ) {
 
-		// TODO: can we get rid of "scratchPrimitive" and / or "iterate"? Or merge them somehow
 		let {
 			boundsTraverseOrder,
 			intersectsBounds,
@@ -2000,7 +1742,6 @@ class BVH {
 			iterate,
 		} = callbacks;
 
-		// wrap the intersectsRange function
 		if ( intersectsRange && intersectsPrimitive ) {
 
 			const originalIntersectsRange = intersectsRange;
@@ -2038,7 +1779,6 @@ class BVH {
 
 		}
 
-		// run shapecast
 		let result = false;
 		let nodeOffset = 0;
 		const roots = this._roots;
@@ -2061,17 +1801,6 @@ class BVH {
 
 	}
 
-	/**
-	 * Simultaneously traverses two BVH structures to find intersecting primitive pairs. Returns
-	 * `true` as soon as any intersection is reported. Both trees are traversed depth-first with
-	 * alternating descent. `matrixToLocal` transforms `otherBvh` into the local space of this BVH.
-	 *
-	 * @param {BVH} otherBvh
-	 * @param {Matrix4} matrixToLocal
-	 * @param {Object} callbacks
-	 * @param {IntersectsRangesCallback} callbacks.intersectsRanges
-	 * @returns {boolean}
-	 */
 	bvhcast( otherBvh, matrixToLocal, callbacks ) {
 
 		let { intersectsRanges } = callbacks;
@@ -2150,7 +1879,6 @@ function getIndexArray( vertexCount, BufferConstructor = ArrayBuffer ) {
 
 }
 
-// ensures that an index is present on the geometry
 function ensureIndex( geo, options ) {
 
 	if ( ! geo.index ) {
@@ -2170,17 +1898,6 @@ function ensureIndex( geo, options ) {
 
 }
 
-// Computes the set of { offset, count } ranges which need independent BVH roots. Each
-// region in the geometry index that belongs to a different set of material groups requires
-// a separate BVH root, so that triangles indices belonging to one group never get swapped
-// with triangle indices belongs to another group. For example, if the groups were like this:
-//
-// [-------------------------------------------------------------]
-// |__________________|
-//   g0 = [0, 20]  |______________________||_____________________|
-//                      g1 = [16, 40]           g2 = [41, 60]
-//
-// we would need four BVH roots: [0, 15], [16, 20], [21, 40], [41, 60].
 function getFullPrimitiveRange( geo, range, stride ) {
 
 	const primitiveCount = getVertexCount( geo ) / stride;
@@ -2206,8 +1923,6 @@ function getPrimitiveGroupRanges( geo, stride ) {
 
 }
 
-// Function that extracts a set of mutually exclusive ranges representing the primitives being
-// drawn as determined by the geometry groups, draw range, and user specified range
 function getRootPrimitiveRanges( geo, range, stride ) {
 
 	const drawRange = getFullPrimitiveRange( geo, range, stride );
@@ -2222,18 +1937,15 @@ function getRootPrimitiveRanges( geo, range, stride ) {
 	const drawRangeStart = drawRange.offset;
 	const drawRangeEnd = drawRange.offset + drawRange.count;
 
-	// Create events for group boundaries
 	const primitiveCount = getVertexCount( geo ) / stride;
 	const events = [];
 	for ( const group of primitiveRanges ) {
 
-		// Account for cases where group size is set to Infinity
 		const { offset, count } = group;
 		const groupStart = offset;
 		const groupCount = isFinite( count ) ? count : ( primitiveCount - offset );
 		const groupEnd = ( offset + groupCount );
 
-		// Only add events if the group intersects with the draw range
 		if ( groupStart < drawRangeEnd && groupEnd > drawRangeStart ) {
 
 			events.push( { pos: Math.max( drawRangeStart, groupStart ), isStart: true } );
@@ -2243,7 +1955,6 @@ function getRootPrimitiveRanges( geo, range, stride ) {
 
 	}
 
-	// Sort events by position, with 'end' events before 'start' events at the same position
 	events.sort( ( a, b ) => {
 
 		if ( a.pos !== b.pos ) {
@@ -2258,7 +1969,6 @@ function getRootPrimitiveRanges( geo, range, stride ) {
 
 	} );
 
-	// sweep through events and create ranges where activeGroups > 0
 	let activeGroups = 0;
 	let lastPos = null;
 	for ( const event of events ) {
@@ -2282,21 +1992,17 @@ function getRootPrimitiveRanges( geo, range, stride ) {
 
 }
 
-/** @import { BufferGeometry } from 'three' */
 
-// construct a new buffer that points to the set of triangles represented by the given ranges
 function generateIndirectBuffer( ranges, useSharedArrayBuffer ) {
 
 	const lastRange = ranges[ ranges.length - 1 ];
 	const useUint32 = lastRange.offset + lastRange.count > 2 ** 16;
 
-	// use getRootIndexRanges which excludes gaps
 	const length = ranges.reduce( ( acc, val ) => acc + val.count, 0 );
 	const byteCount = useUint32 ? 4 : 2;
 	const buffer = useSharedArrayBuffer ? new SharedArrayBuffer( length * byteCount ) : new ArrayBuffer( length * byteCount );
 	const indirectBuffer = useUint32 ? new Uint32Array( buffer ) : new Uint16Array( buffer );
 
-	// construct a compact form of the triangles in these ranges
 	let index = 0;
 	for ( let r = 0; r < ranges.length; r ++ ) {
 
@@ -2315,34 +2021,8 @@ function generateIndirectBuffer( ranges, useSharedArrayBuffer ) {
 
 }
 
-/**
- * Abstract base class for geometry-backed BVH implementations. Handles geometry
- * indexing, indirect mode, and bounding box initialization. Subclasses implement
- * primitive-specific bounds computation and raycasting via `writePrimitiveBounds`
- * and `raycastObject3D`.
- *
- * @param {BufferGeometry} geometry
- * @param {Object} [options]
- * @param {number} [options.strategy=CENTER] - Split strategy: `CENTER`, `AVERAGE`, or `SAH`.
- * @param {number} [options.maxDepth=40] - Maximum tree depth. Note that this can cause the target leaf size to not
- * be met if the tree is truncated.
- * @param {number} [options.targetLeafSize=10] - The target number of primitives per leaf node. Note that this is
- * a soft limit and generation strategies like SAH will terminate early if the heuristic determines.
- * @param {boolean} [options.setBoundingBox=true] - Set `geometry.boundingBox` if not already present.
- * @param {boolean} [options.useSharedArrayBuffer=false] - Use `SharedArrayBuffer` for BVH root buffers.
- * @param {boolean} [options.indirect=false] - Build using an indirect buffer, leaving the original index unmodified.
- * @param {boolean} [options.verbose=true] - Log build progress to the console.
- * @param {Function|null} [options.onProgress=null] - Called with a progress value in [0, 1] during build.
- * @param {Object|null} [options.range=null] - Restrict the BVH to a specific geometry group range.
- * @extends BVH
- */
 class GeometryBVH extends BVH {
 
-	/**
-	 * Whether the BVH was built in indirect mode.
-	 * @type {boolean}
-	 * @readonly
-	 */
 	get indirect() {
 
 		return ! ! this._indirectBuffer;
@@ -2389,14 +2069,7 @@ class GeometryBVH extends BVH {
 
 		super();
 
-		// retain references to the geometry so we can use them it without having to
-		// take a geometry reference in every function.
 
-		/**
-		 * The geometry this BVH was built from.
-		 * @type {BufferGeometry}
-		 * @readonly
-		 */
 		this.geometry = geometry;
 		this.resolvePrimitiveIndex = options.indirect ? i => this._indirectBuffer[ i ] : i => i;
 		this.primitiveBuffer = null;
@@ -2408,7 +2081,6 @@ class GeometryBVH extends BVH {
 			...options,
 		};
 
-		// build the BVH unless we're deserializing
 		if ( ! options[ SKIP_GENERATION ] ) {
 
 			this.init( options );
@@ -2423,7 +2095,6 @@ class GeometryBVH extends BVH {
 
 		if ( options.indirect ) {
 
-			// construct an buffer that is indirectly sorts the triangles used for the BVH
 			const ranges = getRootPrimitiveRanges( geometry, options.range, primitiveStride );
 			const indirectBuffer = generateIndirectBuffer( ranges, options.useSharedArrayBuffer );
 			this._indirectBuffer = indirectBuffer;
@@ -2444,10 +2115,8 @@ class GeometryBVH extends BVH {
 
 	}
 
-	// Abstract methods to be implemented by subclasses
 	getRootRanges( range ) {
 
-		// TODO: can we avoid passing options in here
 		if ( this.indirect ) {
 
 			return [ { offset: 0, count: this._indirectBuffer.length } ];
@@ -2461,7 +2130,7 @@ class GeometryBVH extends BVH {
 
 	}
 
-	raycastObject3D( /* object, raycaster, intersects = [] */ ) {
+	raycastObject3D( ) {
 
 		throw new Error( 'BVH: raycastObject3D() not implemented' );
 
@@ -2524,7 +2193,7 @@ class SeparatingAxisBounds {
 
 SeparatingAxisBounds.prototype.setFromBox = ( function () {
 
-	const p = /* @__PURE__ */ new Vector3();
+	const p = new Vector3();
 	return function setFromBox( axis, box ) {
 
 		const boxMin = box.min;
@@ -2560,7 +2229,7 @@ SeparatingAxisBounds.prototype.setFromBox = ( function () {
 
 const areIntersecting = ( function () {
 
-	const cacheSatBounds = /* @__PURE__ */ new SeparatingAxisBounds();
+	const cacheSatBounds = new SeparatingAxisBounds();
 	return function areIntersecting( shape1, shape2 ) {
 
 		const points1 = shape1.points;
@@ -2571,7 +2240,6 @@ const areIntersecting = ( function () {
 		const satAxes2 = shape2.satAxes;
 		const satBounds2 = shape2.satBounds;
 
-		// check axes of the first shape
 		for ( let i = 0; i < 3; i ++ ) {
 
 			const sb = satBounds1[ i ];
@@ -2581,7 +2249,6 @@ const areIntersecting = ( function () {
 
 		}
 
-		// check axes of the second shape
 		for ( let i = 0; i < 3; i ++ ) {
 
 			const sb = satBounds2[ i ];
@@ -2597,10 +2264,9 @@ const areIntersecting = ( function () {
 
 const closestPointLineToLine = ( function () {
 
-	// https://github.com/juj/MathGeoLib/blob/master/src/Geometry/Line.cpp#L56
-	const dir1 = /* @__PURE__ */ new Vector3();
-	const dir2 = /* @__PURE__ */ new Vector3();
-	const v02 = /* @__PURE__ */ new Vector3();
+	const dir1 = new Vector3();
+	const dir2 = new Vector3();
+	const v02 = new Vector3();
 	return function closestPointLineToLine( l1, l2, result ) {
 
 		const v0 = l1.start;
@@ -2612,22 +2278,16 @@ const closestPointLineToLine = ( function () {
 		dir1.subVectors( l1.end, l1.start );
 		dir2.subVectors( l2.end, l2.start );
 
-		// float d0232 = v02.Dot(v32);
 		const d0232 = v02.dot( v32 );
 
-		// float d3210 = v32.Dot(v10);
 		const d3210 = v32.dot( v10 );
 
-		// float d3232 = v32.Dot(v32);
 		const d3232 = v32.dot( v32 );
 
-		// float d0210 = v02.Dot(v10);
 		const d0210 = v02.dot( v10 );
 
-		// float d1010 = v10.Dot(v10);
 		const d1010 = v10.dot( v10 );
 
-		// float denom = d1010*d3232 - d3210*d3210;
 		const denom = d1010 * d3232 - d3210 * d3210;
 
 		let d, d2;
@@ -2652,10 +2312,9 @@ const closestPointLineToLine = ( function () {
 
 const closestPointsSegmentToSegment = ( function () {
 
-	// https://github.com/juj/MathGeoLib/blob/master/src/Geometry/LineSegment.cpp#L187
-	const paramResult = /* @__PURE__ */ new Vector2();
-	const temp1 = /* @__PURE__ */ new Vector3();
-	const temp2 = /* @__PURE__ */ new Vector3();
+	const paramResult = new Vector2();
+	const temp1 = new Vector3();
+	const temp2 = new Vector3();
 	return function closestPointsSegmentToSegment( l1, l2, target1, target2 ) {
 
 		closestPointLineToLine( l1, l2, paramResult );
@@ -2671,7 +2330,6 @@ const closestPointsSegmentToSegment = ( function () {
 
 		} else if ( d >= 0 && d <= 1 ) {
 
-			// Only d2 is out of bounds.
 			if ( d2 < 0 ) {
 
 				l2.at( 0, target2 );
@@ -2687,7 +2345,6 @@ const closestPointsSegmentToSegment = ( function () {
 
 		} else if ( d2 >= 0 && d2 <= 1 ) {
 
-			// Only d is out of bounds.
 			if ( d < 0 ) {
 
 				l1.at( 0, target1 );
@@ -2703,7 +2360,6 @@ const closestPointsSegmentToSegment = ( function () {
 
 		} else {
 
-			// Both u and u2 are out of bounds.
 			let p;
 			if ( d < 0 ) {
 
@@ -2754,17 +2410,15 @@ const closestPointsSegmentToSegment = ( function () {
 
 const sphereIntersectTriangle = ( function () {
 
-	// https://stackoverflow.com/questions/34043955/detect-collision-between-sphere-and-triangle-in-three-js
-	const closestPointTemp = /* @__PURE__ */ new Vector3();
-	const projectedPointTemp = /* @__PURE__ */ new Vector3();
-	const planeTemp = /* @__PURE__ */ new Plane();
-	const lineTemp = /* @__PURE__ */ new Line3();
+	const closestPointTemp = new Vector3();
+	const projectedPointTemp = new Vector3();
+	const planeTemp = new Plane();
+	const lineTemp = new Line3();
 	return function sphereIntersectTriangle( sphere, triangle ) {
 
 		const { radius, center } = sphere;
 		const { a, b, c } = triangle;
 
-		// phase 1
 		lineTemp.start = a;
 		lineTemp.end = b;
 		const closestPoint1 = lineTemp.closestPointToPoint( center, true, closestPointTemp );
@@ -2780,7 +2434,6 @@ const sphereIntersectTriangle = ( function () {
 		const closestPoint3 = lineTemp.closestPointToPoint( center, true, closestPointTemp );
 		if ( closestPoint3.distanceTo( center ) <= radius ) return true;
 
-		// phase 2
 		const plane = triangle.getPlane( planeTemp );
 		const dp = Math.abs( plane.distanceToPoint( center ) );
 		if ( dp <= radius ) {
@@ -2797,7 +2450,6 @@ const sphereIntersectTriangle = ( function () {
 
 } )();
 
-/** @import { Sphere } from 'three' */
 
 const componentKeys = [ 'x', 'y', 'z' ];
 const ZERO_EPSILON = 1e-15;
@@ -2808,12 +2460,6 @@ function isNearZero( value ) {
 
 }
 
-/**
- * An extended version of three.js' Triangle class. A variety of derivative values are cached on
- * the object to accelerate the intersection functions. `.needsUpdate` must be set to true when
- * modifying the triangle parameters.
- * @extends Triangle
- */
 class ExtendedTriangle extends Triangle {
 
 	constructor( ...args ) {
@@ -2829,21 +2475,10 @@ class ExtendedTriangle extends Triangle {
 		this.isDegenerateIntoPoint = false;
 		this.degenerateSegment = new Line3();
 
-		/**
-		 * Indicates that the triangle fields have changed so cached variables to accelerate other
-		 * function execution can be updated. Must be set to true after modifying the triangle
-		 * `a`, `b`, `c` fields.
-		 * @type {boolean}
-		 */
 		this.needsUpdate = true;
 
 	}
 
-	/**
-	 * Returns whether the triangle intersects the given sphere.
-	 * @param {Sphere} sphere
-	 * @returns {boolean}
-	 */
 	intersectsSphere( sphere ) {
 
 		return sphereIntersectTriangle( sphere, this );
@@ -2931,20 +2566,11 @@ class ExtendedTriangle extends Triangle {
 
 }
 
-/**
- * Returns the distance to the provided line segment. `target1` and `target2` are set to the
- * closest points on the triangle and segment respectively.
- * @function
- * @param {Line3} segment
- * @param {Vector3} [target1]
- * @param {Vector3} [target2]
- * @returns {number}
- */
 ExtendedTriangle.prototype.closestPointToSegment = ( function () {
 
-	const point1 = /* @__PURE__ */ new Vector3();
-	const point2 = /* @__PURE__ */ new Vector3();
-	const edge = /* @__PURE__ */ new Line3();
+	const point1 = new Vector3();
+	const point2 = new Vector3();
+	const edge = new Line3();
 
 	return function distanceToSegment( segment, target1 = null, target2 = null ) {
 
@@ -2953,7 +2579,6 @@ ExtendedTriangle.prototype.closestPointToSegment = ( function () {
 		let distSq;
 		let closestDistanceSq = Infinity;
 
-		// check the triangle edges
 		for ( let i = 0; i < 3; i ++ ) {
 
 			const nexti = ( i + 1 ) % 3;
@@ -2973,7 +2598,6 @@ ExtendedTriangle.prototype.closestPointToSegment = ( function () {
 
 		}
 
-		// check end points
 		this.closestPointToPoint( start, point1 );
 		distSq = start.distanceToSquared( point1 );
 		if ( distSq < closestDistanceSq ) {
@@ -3000,35 +2624,23 @@ ExtendedTriangle.prototype.closestPointToSegment = ( function () {
 
 } )();
 
-/**
- * Returns whether the triangles intersect. `target` is set to the line segment representing
- * the intersection.
- * @function
- * @param {Triangle} other
- * @param {Line3} [target]
- * @param {boolean} [suppressLog=false]
- * @returns {boolean}
- */
 ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
-	const saTri2 = /* @__PURE__ */ new ExtendedTriangle();
-	const cachedSatBounds = /* @__PURE__ */ new SeparatingAxisBounds();
-	const cachedSatBounds2 = /* @__PURE__ */ new SeparatingAxisBounds();
-	const tmpVec = /* @__PURE__ */ new Vector3();
-	const dir1 = /* @__PURE__ */ new Vector3();
-	const dir2 = /* @__PURE__ */ new Vector3();
-	const tempDir = /* @__PURE__ */ new Vector3();
-	const edge1 = /* @__PURE__ */ new Line3();
-	const edge2 = /* @__PURE__ */ new Line3();
-	const tempPoint = /* @__PURE__ */ new Vector3();
-	const bounds1 = /* @__PURE__ */ new Vector2();
-	const bounds2 = /* @__PURE__ */ new Vector2();
+	const saTri2 = new ExtendedTriangle();
+	const cachedSatBounds = new SeparatingAxisBounds();
+	const cachedSatBounds2 = new SeparatingAxisBounds();
+	const tmpVec = new Vector3();
+	const dir1 = new Vector3();
+	const dir2 = new Vector3();
+	const tempDir = new Vector3();
+	const edge1 = new Line3();
+	const edge2 = new Line3();
+	const tempPoint = new Vector3();
+	const bounds1 = new Vector2();
+	const bounds2 = new Vector2();
 
 	function coplanarIntersectsTriangle( self, other, target, suppressLog ) {
 
-		// Perform separating axis intersection test only for coplanar triangles
-		// There should be at least one non-degenerate triangle when calling this
-		// Otherwise we won't know the plane normal
 		const planeNormal = tmpVec;
 		if ( ! self.isDegenerateIntoPoint && ! self.isDegenerateIntoSegment ) {
 
@@ -3074,7 +2686,6 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
 		if ( target ) {
 
-			// TODO find two points that intersect on the edges and make that the result
 			if ( ! suppressLog ) {
 
 				console.warn( 'ExtendedTriangle.intersectsTriangle: Triangles are coplanar which does not support an output edge. Setting edge to 0, 0, 0.' );
@@ -3102,17 +2713,10 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
 	}
 
-	/**
-	 * Calculates intersection segment of a triangle with intersection line.
-	 * Intersection line is snapped to its biggest component.
-	 * And triangle points are passed as a projection on that component.
-	 * @returns {boolean} whether this is a coplanar case or not
-	 */
 	function findIntersectionLineBounds( self, aProj, bProj, cProj, abDist, acDist, aDist, bDist, cDist, bounds, edge ) {
 
 		if ( abDist > 0 ) {
 
-			// then bcDist < 0
 			findSingleBounds( self.c, self.a, self.b, cProj, aProj, bProj, cDist, aDist, bDist, bounds, edge );
 
 		} else if ( acDist > 0 ) {
@@ -3154,7 +2758,6 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
 			} else {
 
-				// Is this fine to modify target even if there might be no intersection?
 				if ( target ) {
 
 					target.start.copy( segment.start );
@@ -3255,7 +2858,6 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
 			if ( other.isDegenerateIntoSegment ) {
 
-				// TODO: replace with Line.distanceSqToLine3 after r179
 				const segment1 = self.degenerateSegment;
 				const segment2 = other.degenerateSegment;
 				const delta1 = dir1;
@@ -3351,20 +2953,12 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 
 				return intersectTriangleSegment( self, other, target, suppressLog );
 
-			} /* else this is a general triangle-traingle case, so return undefined */
+			}
 
 		}
 
 	}
 
-	/* TODO: If the triangles are coplanar and intersecting the target is nonsensical. It should at least
-	 * be a line contained by both triangles if not a different special case somehow represented in the return result.
-	 *
-	 * General triangle intersection code is based on Moller's algorithm from here: https://web.stanford.edu/class/cs277/resources/papers/Moller1997b.pdf
-	 * Reference implementation from here: https://github.com/erich666/jgt-code/blob/master/Volume_08/Number_1/Shen2003/tri_tri_test/include/Moller97.c#L570
-	 * All degeneracies are handled before the general algorithm.
-	 * Coplanar check is different from Moller's and based on SAT tests.
-	 */
 	return function intersectsTriangle( other, target = null, suppressLog = false ) {
 
 		if ( this.needsUpdate ) {
@@ -3540,15 +3134,9 @@ ExtendedTriangle.prototype.intersectsTriangle = ( function () {
 } )();
 
 
-/**
- * Returns the distance to the provided point.
- * @function
- * @param {Vector3} point
- * @returns {number}
- */
 ExtendedTriangle.prototype.distanceToPoint = ( function () {
 
-	const target = /* @__PURE__ */ new Vector3();
+	const target = new Vector3();
 	return function distanceToPoint( point ) {
 
 		this.closestPointToPoint( point, target );
@@ -3559,29 +3147,17 @@ ExtendedTriangle.prototype.distanceToPoint = ( function () {
 } )();
 
 
-/**
- * Returns the distance to the provided triangle.
- * @function
- * @param {Triangle} other
- * @param {Vector3} [target1]
- * @param {Vector3} [target2]
- * @returns {number}
- */
 ExtendedTriangle.prototype.distanceToTriangle = ( function () {
 
-	const point = /* @__PURE__ */ new Vector3();
-	const point2 = /* @__PURE__ */ new Vector3();
+	const point = new Vector3();
+	const point2 = new Vector3();
 	const cornerFields = [ 'a', 'b', 'c' ];
-	const line1 = /* @__PURE__ */ new Line3();
-	const line2 = /* @__PURE__ */ new Line3();
+	const line1 = new Line3();
+	const line2 = new Line3();
 
 	return function distanceToTriangle( other, target1 = null, target2 = null ) {
 
 		const lineTarget = target1 || target2 ? line1 : null;
-		// `intersectsTriangle` returns a zero-length segment for coplanar
-		// intersecting triangles, which is fine for our purposes here. We
-		// don't need the segment itself in this function. So we can suppress
-		// the warning about coplanar triangles.
 		if ( this.intersectsTriangle( other, lineTarget, true ) ) {
 
 			if ( target1 || target2 ) {
@@ -3597,7 +3173,6 @@ ExtendedTriangle.prototype.distanceToTriangle = ( function () {
 
 		let closestDistanceSq = Infinity;
 
-		// check all point distances
 		for ( let i = 0; i < 3; i ++ ) {
 
 			let dist;
@@ -3663,45 +3238,23 @@ ExtendedTriangle.prototype.distanceToTriangle = ( function () {
 
 } )();
 
-/** @import { Box3, Triangle } from 'three' */
 
-/**
- * An oriented version of three.js' Box3 class. A variety of derivative values are cached on the
- * object to accelerate the intersection functions. `.needsUpdate` must be set to true when
- * modifying the box parameters.
- *
- * @param {Vector3} [min]
- * @param {Vector3} [max]
- * @param {Matrix4} [matrix]
- */
 class OrientedBox {
 
 	constructor( min, max, matrix ) {
 
 		this.isOrientedBox = true;
 
-		/** @type {Vector3} */
 		this.min = new Vector3();
 
-		/** @type {Vector3} */
 		this.max = new Vector3();
 
-		/**
-		 * Matrix transformation applied to the box.
-		 * @type {Matrix4}
-		 */
 		this.matrix = new Matrix4();
 		this.invMatrix = new Matrix4();
 		this.points = new Array( 8 ).fill().map( () => new Vector3() );
 		this.satAxes = new Array( 3 ).fill().map( () => new Vector3() );
 		this.satBounds = new Array( 3 ).fill().map( () => new SeparatingAxisBounds() );
 		this.alignedSatBounds = new Array( 3 ).fill().map( () => new SeparatingAxisBounds() );
-		/**
-		 * Indicates that the bounding box fields have changed so cached variables to accelerate
-		 * other function execution can be updated. Must be set to true after modifying the
-		 * oriented box `min`, `max`, `matrix` fields.
-		 * @type {boolean}
-		 */
 		this.needsUpdate = false;
 
 		if ( min ) this.min.copy( min );
@@ -3710,12 +3263,6 @@ class OrientedBox {
 
 	}
 
-	/**
-	 * Sets the oriented box parameters.
-	 * @param {Vector3} min
-	 * @param {Vector3} max
-	 * @param {Matrix4} matrix
-	 */
 	set( min, max, matrix ) {
 
 		this.min.copy( min );
@@ -3792,18 +3339,11 @@ OrientedBox.prototype.update = ( function () {
 
 } )();
 
-/**
- * Returns true if intersecting with the provided box.
- * @function
- * @param {Box3} box
- * @returns {boolean}
- */
 OrientedBox.prototype.intersectsBox = ( function () {
 
-	const aabbBounds = /* @__PURE__ */ new SeparatingAxisBounds();
+	const aabbBounds = new SeparatingAxisBounds();
 	return function intersectsBox( box ) {
 
-		// TODO: should this be doing SAT against the AABB?
 		if ( this.needsUpdate ) {
 
 			this.update();
@@ -3843,19 +3383,13 @@ OrientedBox.prototype.intersectsBox = ( function () {
 
 } )();
 
-/**
- * Returns true if intersecting with the provided triangle.
- * @function
- * @param {Triangle} triangle
- * @returns {boolean}
- */
 OrientedBox.prototype.intersectsTriangle = ( function () {
 
-	const saTri = /* @__PURE__ */ new ExtendedTriangle();
-	const pointsArr = /* @__PURE__ */ new Array( 3 );
-	const cachedSatBounds = /* @__PURE__ */ new SeparatingAxisBounds();
-	const cachedSatBounds2 = /* @__PURE__ */ new SeparatingAxisBounds();
-	const cachedAxis = /* @__PURE__ */ new Vector3();
+	const saTri = new ExtendedTriangle();
+	const pointsArr = new Array( 3 );
+	const cachedSatBounds = new SeparatingAxisBounds();
+	const cachedSatBounds2 = new SeparatingAxisBounds();
+	const cachedAxis = new Vector3();
 	return function intersectsTriangle( triangle ) {
 
 		if ( this.needsUpdate ) {
@@ -3904,7 +3438,6 @@ OrientedBox.prototype.intersectsTriangle = ( function () {
 
 		}
 
-		// check crossed axes
 		for ( let i = 0; i < 3; i ++ ) {
 
 			const sa1 = satAxes[ i ];
@@ -3926,14 +3459,6 @@ OrientedBox.prototype.intersectsTriangle = ( function () {
 
 } )();
 
-/**
- * Returns the distance to the provided point. Sets `target` to the closest point on the surface
- * of the box if provided.
- * @function
- * @param {Vector3} point
- * @param {Vector3} target
- * @returns {number}
- */
 OrientedBox.prototype.closestPointToPoint = ( function () {
 
 	return function closestPointToPoint( point, target1 ) {
@@ -3956,12 +3481,6 @@ OrientedBox.prototype.closestPointToPoint = ( function () {
 
 } )();
 
-/**
- * Returns the distance to the provided point.
- * @function
- * @param {Vector3} point
- * @returns {number}
- */
 OrientedBox.prototype.distanceToPoint = ( function () {
 
 	const target = new Vector3();
@@ -3974,27 +3493,15 @@ OrientedBox.prototype.distanceToPoint = ( function () {
 
 } )();
 
-/**
- * Returns the distance to the provided box. `threshold` is an optional distance to return early
- * if the distance is found to be within it. `target1` and `target2` are set to the points on the
- * surface of this box and the `box` argument respectively.
- * @function
- * @param {Box3} box
- * @param {number} [threshold=0]
- * @param {Vector3} [target1]
- * @param {Vector3} [target2]
- * @returns {number}
- */
 OrientedBox.prototype.distanceToBox = ( function () {
 
 	const xyzFields = [ 'x', 'y', 'z' ];
-	const segments1 = /* @__PURE__ */ new Array( 12 ).fill().map( () => new Line3() );
-	const segments2 = /* @__PURE__ */ new Array( 12 ).fill().map( () => new Line3() );
+	const segments1 = new Array( 12 ).fill().map( () => new Line3() );
+	const segments2 = new Array( 12 ).fill().map( () => new Line3() );
 
-	const point1 = /* @__PURE__ */ new Vector3();
-	const point2 = /* @__PURE__ */ new Vector3();
+	const point1 = new Vector3();
+	const point2 = new Vector3();
 
-	// early out if we find a value below threshold
 	return function distanceToBox( box, threshold = 0, target1 = null, target2 = null ) {
 
 		if ( this.needsUpdate ) {
@@ -4026,10 +3533,8 @@ OrientedBox.prototype.distanceToBox = ( function () {
 		const points = this.points;
 
 
-		// iterate over every edge and compare distances
 		let closestDistanceSq = Infinity;
 
-		// check over all these points
 		for ( let i = 0; i < 8; i ++ ) {
 
 			const p = points[ i ];
@@ -4048,7 +3553,6 @@ OrientedBox.prototype.distanceToBox = ( function () {
 
 		}
 
-		// generate and check all line segment distances
 		let count = 0;
 		for ( let i = 0; i < 3; i ++ ) {
 
@@ -4059,7 +3563,6 @@ OrientedBox.prototype.distanceToBox = ( function () {
 					const nextIndex = ( i + 1 ) % 3;
 					const nextIndex2 = ( i + 2 ) % 3;
 
-					// get obb line segments
 					const index = i1 << nextIndex | i2 << nextIndex2;
 					const index2 = 1 << i | i1 << nextIndex | i2 << nextIndex2;
 					const p1 = points[ index ];
@@ -4068,7 +3571,6 @@ OrientedBox.prototype.distanceToBox = ( function () {
 					line1.set( p1, p2 );
 
 
-					// get aabb line segments
 					const f1 = xyzFields[ i ];
 					const f2 = xyzFields[ nextIndex ];
 					const f3 = xyzFields[ nextIndex2 ];
@@ -4092,7 +3594,6 @@ OrientedBox.prototype.distanceToBox = ( function () {
 
 		}
 
-		// check all the other boxes point
 		for ( let x = 0; x <= 1; x ++ ) {
 
 			for ( let y = 0; y <= 1; y ++ ) {
@@ -4159,10 +3660,10 @@ class ExtendedTrianglePoolBase extends PrimitivePool {
 
 }
 
-const ExtendedTrianglePool = /* @__PURE__ */ new ExtendedTrianglePoolBase();
+const ExtendedTrianglePool = new ExtendedTrianglePoolBase();
 
-const temp = /* @__PURE__ */ new Vector3();
-const temp1$2 = /* @__PURE__ */ new Vector3();
+const temp = new Vector3();
+const temp1$2 = new Vector3();
 
 function closestPointToPoint(
 	bvh,
@@ -4172,10 +3673,6 @@ function closestPointToPoint(
 	maxThreshold = Infinity,
 ) {
 
-	// early out if under minThreshold
-	// skip checking if over maxThreshold
-	// set minThreshold = maxThreshold to quickly check if a point is within a threshold
-	// returns Infinity if no value found
 	const minThresholdSq = minThreshold * minThreshold;
 	const maxThresholdSq = maxThreshold * maxThreshold;
 	let closestDistanceSq = Infinity;
@@ -4241,21 +3738,19 @@ function closestPointToPoint(
 const IS_GT_REVISION_169$1 = parseInt( REVISION ) >= 169;
 const IS_LT_REVISION_161$1 = parseInt( REVISION ) <= 161;
 
-// Ripped and modified From THREE.js Mesh raycast
-// https://github.com/mrdoob/three.js/blob/0aa87c999fe61e216c1133fba7a95772b503eddf/src/objects/Mesh.js#L115
-const _vA = /* @__PURE__ */ new Vector3();
-const _vB = /* @__PURE__ */ new Vector3();
-const _vC = /* @__PURE__ */ new Vector3();
+const _vA = new Vector3();
+const _vB = new Vector3();
+const _vC = new Vector3();
 
-const _uvA$1 = /* @__PURE__ */ new Vector2();
-const _uvB$1 = /* @__PURE__ */ new Vector2();
-const _uvC$1 = /* @__PURE__ */ new Vector2();
+const _uvA$1 = new Vector2();
+const _uvB$1 = new Vector2();
+const _uvC$1 = new Vector2();
 
-const _normalA$1 = /* @__PURE__ */ new Vector3();
-const _normalB$1 = /* @__PURE__ */ new Vector3();
-const _normalC$1 = /* @__PURE__ */ new Vector3();
+const _normalA$1 = new Vector3();
+const _normalB$1 = new Vector3();
+const _normalC$1 = new Vector3();
 
-const _intersectionPoint = /* @__PURE__ */ new Vector3();
+const _intersectionPoint = new Vector3();
 function checkIntersection( ray, pA, pB, pC, point, side, near, far ) {
 
 	let intersect;
@@ -4388,7 +3883,6 @@ function getSide( materialOrSide ) {
 
 }
 
-// https://github.com/mrdoob/three.js/blob/0aa87c999fe61e216c1133fba7a95772b503eddf/src/objects/Mesh.js#L258
 function intersectTri( geometry, materialOrSide, ray, tri, intersections, near, far ) {
 
 	const triOffset = tri * 3;
@@ -4408,8 +3902,6 @@ function intersectTri( geometry, materialOrSide, ray, tri, intersections, near, 
 	const { position, normal, uv, uv1 } = geometry.attributes;
 	if ( Array.isArray( materialOrSide ) ) {
 
-		// check which groups a triangle is present in and run the intersections
-		// TODO: we shouldn't need to run and intersection test multiple times
 		const firstIndex = tri * 3;
 		for ( let i = 0, l = groups.length; i < l; i ++ ) {
 
@@ -4441,7 +3933,6 @@ function intersectTri( geometry, materialOrSide, ray, tri, intersections, near, 
 
 	} else {
 
-		// run the intersection for the single material
 		const side = getSide( materialOrSide );
 		const intersection = checkBufferGeometryIntersection( ray, position, normal, uv, uv1, a, b, c, side, near, far );
 		if ( intersection ) {
@@ -4467,9 +3958,7 @@ function intersectTri( geometry, materialOrSide, ray, tri, intersections, near, 
 
 }
 
-/** @import { BufferGeometry } from 'three' */
 
-// sets the vertices of triangle `tri` with the 3 vertices after i
 function setTriangle( tri, i, index, pos ) {
 
 	const ta = tri.a;
@@ -4501,35 +3990,14 @@ function setTriangle( tri, i, index, pos ) {
 
 }
 
-const tempV1 = /* @__PURE__ */ new Vector3();
-const tempV2 = /* @__PURE__ */ new Vector3();
-const tempV3 = /* @__PURE__ */ new Vector3();
-const tempUV1 = /* @__PURE__ */ new Vector2();
-const tempUV2 = /* @__PURE__ */ new Vector2();
-const tempUV3 = /* @__PURE__ */ new Vector2();
+const tempV1 = new Vector3();
+const tempV2 = new Vector3();
+const tempV3 = new Vector3();
+const tempUV1 = new Vector2();
+const tempUV2 = new Vector2();
+const tempUV3 = new Vector2();
 
-/**
- * @typedef {Object} HitTriangleInfo
- * @property {{ a: number, b: number, c: number, materialIndex: number, normal: Vector3 }} face
- *   Triangle vertex indices, material index, and face normal.
- * @property {Vector2|null} uv - UV coordinates at the hit point, or `null` if no UV attribute is present.
- * @property {Vector3} barycoord - Barycentric coordinates of the hit point within the triangle.
- */
 
-/**
- * Computes hit-point information for a point on a triangle within a `BufferGeometry`. Returns
- * the face vertex indices, face normal, material index, UV coordinates, and barycentric coordinates.
- * Useful for retrieving detailed hit data after a call to `MeshBVH.closestPointToPoint` or
- * `MeshBVH.closestPointToGeometry`.
- *
- * @section Functions
- * @param {Vector3} point - The point on the triangle surface (in the geometry's local space).
- * @param {BufferGeometry} geometry - The geometry containing the triangle.
- * @param {number} triangleIndex - The index of the triangle within the geometry.
- * @param {HitTriangleInfo} [target] - Optional object to write results into. Reuses existing
- *   `face`, `uv`, and `barycoord` sub-objects if present.
- * @returns {HitTriangleInfo}
- */
 function getTriangleHitPointInfo( point, geometry, triangleIndex, target ) {
 
 	const indices = geometry.getIndex().array;
@@ -4544,7 +4012,6 @@ function getTriangleHitPointInfo( point, geometry, triangleIndex, target ) {
 	tempV2.fromBufferAttribute( positions, b );
 	tempV3.fromBufferAttribute( positions, c );
 
-	// find the associated material index
 	let materialIndex = 0;
 	const groups = geometry.groups;
 	const firstVertexIndex = triangleIndex * 3;
@@ -4561,11 +4028,9 @@ function getTriangleHitPointInfo( point, geometry, triangleIndex, target ) {
 
 	}
 
-	// extract barycoord
 	const barycoord = target && target.barycoord ? target.barycoord : new Vector3();
 	Triangle.getBarycoord( point, tempV1, tempV2, tempV3, barycoord );
 
-	// extract uvs
 	let uv = null;
 	if ( uvs ) {
 
@@ -4580,7 +4045,6 @@ function getTriangleHitPointInfo( point, geometry, triangleIndex, target ) {
 
 	}
 
-	// adjust the provided target or create a new one
 	if ( target ) {
 
 		if ( ! target.face ) target.face = { };
@@ -4614,9 +4078,6 @@ function getTriangleHitPointInfo( point, geometry, triangleIndex, target ) {
 
 }
 
-/*************************************************************/
-/* This file is generated from "iterationUtils.template.js". */
-/*************************************************************/
 
 function intersectTris( bvh, materialOrSide, ray, offset, count, intersections, near, far ) {
 
@@ -4690,9 +4151,6 @@ function iterateOverTriangles$1(
 
 }
 
-/****************************************************/
-/* This file is generated from "refit.template.js". */
-/****************************************************/
 
 function refit( bvh, nodeIndices = null ) {
 
@@ -4787,16 +4245,12 @@ function refit( bvh, nodeIndices = null ) {
 			const left = LEFT_NODE( nodeIndex32 );
 			const right = RIGHT_NODE( nodeIndex32, uint32Array );
 
-			// the identifying node indices provided by the shapecast function include offsets of all
-			// root buffers to guarantee they're unique between roots so offset left and right indices here.
 			let forceChildren = force;
 			let includesLeft = false;
 			let includesRight = false;
 
 			if ( nodeIndices ) {
 
-				// if we see that neither the left or right child are included in the set that need to be updated
-				// then we assume that all children need to be updated.
 				if ( ! forceChildren ) {
 
 					const leftNodeId = left / UINT32_PER_NODE + byteOffset / BYTES_PER_NODE;
@@ -4860,8 +4314,6 @@ function refit( bvh, nodeIndices = null ) {
 
 function intersectsNodeBounds( nodeIndex32, array, ray, near, far ) {
 
-	// This function performs intersection tests similar to Ray.intersectBox in three.js,
-	// with the difference that the box values are read from an array to improve performance.
 
 	let tmin, tmax, tymin, tymax, tzmin, tzmax;
 
@@ -4930,15 +4382,11 @@ function intersectsNodeBounds( nodeIndex32, array, ray, near, far ) {
 
 	if ( tzmax < tmax || tmax !== tmax ) tmax = tzmax;
 
-	//return point closest to the ray (positive side)
 
 	return tmin <= far && tmax >= near;
 
 }
 
-/*************************************************************/
-/* This file is generated from "iterationUtils.template.js". */
-/*************************************************************/
 
 function intersectTris_indirect( bvh, materialOrSide, ray, offset, count, intersections, near, far ) {
 
@@ -5010,9 +4458,6 @@ function iterateOverTriangles_indirect(
 
 }
 
-/******************************************************/
-/* This file is generated from "raycast.template.js". */
-/******************************************************/
 
 function raycast( bvh, root, materialOrSide, ray, intersects, near, far ) {
 
@@ -5056,9 +4501,6 @@ function _raycast$1( nodeIndex32, bvh, materialOrSide, ray, intersects, near, fa
 
 }
 
-/***********************************************************/
-/* This file is generated from "raycastFirst.template.js". */
-/***********************************************************/
 
 const _xyzFields$1 = [ 'x', 'y', 'z' ];
 
@@ -5084,20 +4526,16 @@ function _raycastFirst$1( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 		const count = COUNT( nodeIndex16, uint16Array );
 
 
-		// eslint-disable-next-line no-unreachable
 		return intersectClosestTri( bvh, materialOrSide, ray, offset, count, near, far );
 
 
 	} else {
 
-		// consider the position of the split plane with respect to the oncoming ray; whichever direction
-		// the ray is coming from, look for an intersection among that side of the tree first
 		const splitAxis = SPLIT_AXIS( nodeIndex32, uint32Array );
 		const xyzAxis = _xyzFields$1[ splitAxis ];
 		const rayDir = ray.direction[ xyzAxis ];
 		const leftToRight = rayDir >= 0;
 
-		// c1 is the child to check first
 		let c1, c2;
 		if ( leftToRight ) {
 
@@ -5114,16 +4552,12 @@ function _raycastFirst$1( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 		const c1Intersection = intersectsNodeBounds( c1, float32Array, ray, near, far );
 		const c1Result = c1Intersection ? _raycastFirst$1( c1, bvh, materialOrSide, ray, near, far ) : null;
 
-		// if we got an intersection in the first node and it's closer than the second node's bounding
-		// box, we don't need to consider the second node because it couldn't possibly be a better result
 		if ( c1Result ) {
 
-			// check if the point is within the second bounds
-			// "point" is in the local frame of the bvh
 			const point = c1Result.point[ xyzAxis ];
 			const isOutside = leftToRight ?
-				point <= float32Array[ c2 + splitAxis ] : // min bounding data
-				point >= float32Array[ c2 + splitAxis + 3 ]; // max bounding data
+				point <= float32Array[ c2 + splitAxis ] :
+				point >= float32Array[ c2 + splitAxis + 3 ];
 
 			if ( isOutside ) {
 
@@ -5133,8 +4567,6 @@ function _raycastFirst$1( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 
 		}
 
-		// either there was no intersection in the first node, or there could still be a closer
-		// intersection in the second, so check the second node and then take the better of the two
 		const c2Intersection = intersectsNodeBounds( c2, float32Array, ray, near, far );
 		const c2Result = c2Intersection ? _raycastFirst$1( c2, bvh, materialOrSide, ray, near, far ) : null;
 
@@ -5152,18 +4584,14 @@ function _raycastFirst$1( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 
 }
 
-/*****************************************************************/
-/* This file is generated from "intersectsGeometry.template.js". */
-/*****************************************************************/
-/* eslint-disable indent */
 
-const boundingBox$2 = /* @__PURE__ */ new Box3();
-const triangle$1 = /* @__PURE__ */ new ExtendedTriangle();
-const triangle2$1 = /* @__PURE__ */ new ExtendedTriangle();
-const invertedMat$1 = /* @__PURE__ */ new Matrix4();
+const boundingBox$2 = new Box3();
+const triangle$1 = new ExtendedTriangle();
+const triangle2$1 = new ExtendedTriangle();
+const invertedMat$1 = new Matrix4();
 
-const obb$3 = /* @__PURE__ */ new OrientedBox();
-const obb2$3 = /* @__PURE__ */ new OrientedBox();
+const obb$3 = new OrientedBox();
+const obb2$3 = new OrientedBox();
 
 function intersectsGeometry( bvh, root, otherGeometry, geometryToBvh ) {
 
@@ -5206,19 +4634,14 @@ function _intersectsGeometry$1( nodeIndex32, bvh, otherGeometry, geometryToBvh, 
 		const offset = OFFSET( nodeIndex32, uint32Array );
 		const count = COUNT( nodeIndex16, uint16Array );
 
-		// get the inverse of the geometry matrix so we can transform our triangles into the
-		// geometry space we're trying to test. We assume there are fewer triangles being checked
-		// here.
 		invertedMat$1.copy( geometryToBvh ).invert();
 
 		if ( otherGeometry.boundsTree ) {
 
-			// if there's a bounds tree
 			arrayToBox( BOUNDING_DATA_INDEX( nodeIndex32 ), float32Array, obb2$3 );
 			obb2$3.matrix.copy( invertedMat$1 );
 			obb2$3.needsUpdate = true;
 
-			// TODO: use a triangle iteration function here
 			const res = otherGeometry.boundsTree.shapecast( {
 
 				intersectsBounds: box => obb2$3.intersectsBox( box ),
@@ -5233,7 +4656,6 @@ function _intersectsGeometry$1( nodeIndex32, bvh, otherGeometry, geometryToBvh, 
 
 					for ( let i = offset * 3, l = ( count + offset ) * 3; i < l; i += 3 ) {
 
-						// this triangle needs to be transformed into the current BVH coordinate frame
 						setTriangle( triangle2$1, i, thisIndex, thisPos );
 						triangle2$1.needsUpdate = true;
 						if ( tri.intersectsTriangle( triangle2$1 ) ) {
@@ -5255,13 +4677,11 @@ function _intersectsGeometry$1( nodeIndex32, bvh, otherGeometry, geometryToBvh, 
 
 		} else {
 
-			// if we're just dealing with raw geometry
 			const otherTriangleCount = getTriCount( otherGeometry );
 
 
 			for ( let i = offset * 3, l = ( count + offset ) * 3; i < l; i += 3 ) {
 
-				// this triangle needs to be transformed into the current BVH coordinate frame
 				setTriangle( triangle$1, i, thisIndex, thisPos );
 
 
@@ -5314,17 +4734,14 @@ function _intersectsGeometry$1( nodeIndex32, bvh, otherGeometry, geometryToBvh, 
 
 }
 
-/*********************************************************************/
-/* This file is generated from "closestPointToGeometry.template.js". */
-/*********************************************************************/
 
-const tempMatrix$1 = /* @__PURE__ */ new Matrix4();
-const obb$2 = /* @__PURE__ */ new OrientedBox();
-const obb2$2 = /* @__PURE__ */ new OrientedBox();
-const temp1$1 = /* @__PURE__ */ new Vector3();
-const temp2$1 = /* @__PURE__ */ new Vector3();
-const temp3$1 = /* @__PURE__ */ new Vector3();
-const temp4$1 = /* @__PURE__ */ new Vector3();
+const tempMatrix$1 = new Matrix4();
+const obb$2 = new OrientedBox();
+const obb2$2 = new OrientedBox();
+const temp1$1 = new Vector3();
+const temp2$1 = new Vector3();
+const temp3$1 = new Vector3();
+const temp4$1 = new Vector3();
 
 function closestPointToGeometry(
 	bvh,
@@ -5383,8 +4800,6 @@ function closestPointToGeometry(
 
 				if ( score < closestDistance && score < maxThreshold ) {
 
-					// if we know the triangles of this bounds will be intersected next then
-					// save the bounds to use during triangle checks.
 					if ( isLeaf ) {
 
 						obb2$2.min.copy( box.min );
@@ -5405,8 +4820,6 @@ function closestPointToGeometry(
 
 				if ( otherGeometry.boundsTree ) {
 
-					// if the other geometry has a bvh then use the accelerated path where we use shapecast to find
-					// the closest bounds in the other geometry to check.
 					const otherBvh = otherGeometry.boundsTree;
 					return otherBvh.shapecast( {
 						boundsTraverseOrder: box => {
@@ -5457,7 +4870,6 @@ function closestPointToGeometry(
 
 									}
 
-									// stop traversal if we find a point that's under the given threshold
 									if ( dist < minThreshold ) {
 
 										return true;
@@ -5473,7 +4885,6 @@ function closestPointToGeometry(
 
 				} else {
 
-					// If no bounds tree then we'll just check every triangle.
 					const triCount = getTriCount( otherGeometry );
 					for ( let i2 = 0, l2 = triCount; i2 < l2; i2 ++ ) {
 
@@ -5507,7 +4918,6 @@ function closestPointToGeometry(
 
 							}
 
-							// stop traversal if we find a point that's under the given threshold
 							if ( dist < minThreshold ) {
 
 								return true;
@@ -5563,9 +4973,6 @@ function closestPointToGeometry(
 
 }
 
-/****************************************************/
-/* This file is generated from "refit.template.js". */
-/****************************************************/
 
 function refit_indirect( bvh, nodeIndices = null ) {
 
@@ -5667,16 +5074,12 @@ function refit_indirect( bvh, nodeIndices = null ) {
 			const left = LEFT_NODE( nodeIndex32 );
 			const right = RIGHT_NODE( nodeIndex32, uint32Array );
 
-			// the identifying node indices provided by the shapecast function include offsets of all
-			// root buffers to guarantee they're unique between roots so offset left and right indices here.
 			let forceChildren = force;
 			let includesLeft = false;
 			let includesRight = false;
 
 			if ( nodeIndices ) {
 
-				// if we see that neither the left or right child are included in the set that need to be updated
-				// then we assume that all children need to be updated.
 				if ( ! forceChildren ) {
 
 					const leftNodeId = left / UINT32_PER_NODE + byteOffset / BYTES_PER_NODE;
@@ -5738,9 +5141,6 @@ function refit_indirect( bvh, nodeIndices = null ) {
 
 }
 
-/******************************************************/
-/* This file is generated from "raycast.template.js". */
-/******************************************************/
 
 function raycast_indirect( bvh, root, materialOrSide, ray, intersects, near, far ) {
 
@@ -5783,9 +5183,6 @@ function _raycast( nodeIndex32, bvh, materialOrSide, ray, intersects, near, far 
 
 }
 
-/***********************************************************/
-/* This file is generated from "raycastFirst.template.js". */
-/***********************************************************/
 
 const _xyzFields = [ 'x', 'y', 'z' ];
 
@@ -5815,14 +5212,11 @@ function _raycastFirst( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 
 	} else {
 
-		// consider the position of the split plane with respect to the oncoming ray; whichever direction
-		// the ray is coming from, look for an intersection among that side of the tree first
 		const splitAxis = SPLIT_AXIS( nodeIndex32, uint32Array );
 		const xyzAxis = _xyzFields[ splitAxis ];
 		const rayDir = ray.direction[ xyzAxis ];
 		const leftToRight = rayDir >= 0;
 
-		// c1 is the child to check first
 		let c1, c2;
 		if ( leftToRight ) {
 
@@ -5839,16 +5233,12 @@ function _raycastFirst( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 		const c1Intersection = intersectsNodeBounds( c1, float32Array, ray, near, far );
 		const c1Result = c1Intersection ? _raycastFirst( c1, bvh, materialOrSide, ray, near, far ) : null;
 
-		// if we got an intersection in the first node and it's closer than the second node's bounding
-		// box, we don't need to consider the second node because it couldn't possibly be a better result
 		if ( c1Result ) {
 
-			// check if the point is within the second bounds
-			// "point" is in the local frame of the bvh
 			const point = c1Result.point[ xyzAxis ];
 			const isOutside = leftToRight ?
-				point <= float32Array[ c2 + splitAxis ] : // min bounding data
-				point >= float32Array[ c2 + splitAxis + 3 ]; // max bounding data
+				point <= float32Array[ c2 + splitAxis ] :
+				point >= float32Array[ c2 + splitAxis + 3 ];
 
 			if ( isOutside ) {
 
@@ -5858,8 +5248,6 @@ function _raycastFirst( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 
 		}
 
-		// either there was no intersection in the first node, or there could still be a closer
-		// intersection in the second, so check the second node and then take the better of the two
 		const c2Intersection = intersectsNodeBounds( c2, float32Array, ray, near, far );
 		const c2Result = c2Intersection ? _raycastFirst( c2, bvh, materialOrSide, ray, near, far ) : null;
 
@@ -5877,18 +5265,14 @@ function _raycastFirst( nodeIndex32, bvh, materialOrSide, ray, near, far ) {
 
 }
 
-/*****************************************************************/
-/* This file is generated from "intersectsGeometry.template.js". */
-/*****************************************************************/
-/* eslint-disable indent */
 
-const boundingBox$1 = /* @__PURE__ */ new Box3();
-const triangle = /* @__PURE__ */ new ExtendedTriangle();
-const triangle2 = /* @__PURE__ */ new ExtendedTriangle();
-const invertedMat = /* @__PURE__ */ new Matrix4();
+const boundingBox$1 = new Box3();
+const triangle = new ExtendedTriangle();
+const triangle2 = new ExtendedTriangle();
+const invertedMat = new Matrix4();
 
-const obb$1 = /* @__PURE__ */ new OrientedBox();
-const obb2$1 = /* @__PURE__ */ new OrientedBox();
+const obb$1 = new OrientedBox();
+const obb2$1 = new OrientedBox();
 
 function intersectsGeometry_indirect( bvh, root, otherGeometry, geometryToBvh ) {
 
@@ -5931,19 +5315,14 @@ function _intersectsGeometry( nodeIndex32, bvh, otherGeometry, geometryToBvh, ca
 		const offset = OFFSET( nodeIndex32, uint32Array );
 		const count = COUNT( nodeIndex16, uint16Array );
 
-		// get the inverse of the geometry matrix so we can transform our triangles into the
-		// geometry space we're trying to test. We assume there are fewer triangles being checked
-		// here.
 		invertedMat.copy( geometryToBvh ).invert();
 
 		if ( otherGeometry.boundsTree ) {
 
-			// if there's a bounds tree
 			arrayToBox( BOUNDING_DATA_INDEX( nodeIndex32 ), float32Array, obb2$1 );
 			obb2$1.matrix.copy( invertedMat );
 			obb2$1.needsUpdate = true;
 
-			// TODO: use a triangle iteration function here
 			const res = otherGeometry.boundsTree.shapecast( {
 
 				intersectsBounds: box => obb2$1.intersectsBox( box ),
@@ -5957,7 +5336,6 @@ function _intersectsGeometry( nodeIndex32, bvh, otherGeometry, geometryToBvh, ca
 
 					for ( let i = offset, l = count + offset; i < l; i ++ ) {
 
-						// this triangle needs to be transformed into the current BVH coordinate frame
 						setTriangle( triangle2, 3 * bvh.resolveTriangleIndex( i ), thisIndex, thisPos );
 						triangle2.needsUpdate = true;
 						if ( tri.intersectsTriangle( triangle2 ) ) {
@@ -5979,12 +5357,10 @@ function _intersectsGeometry( nodeIndex32, bvh, otherGeometry, geometryToBvh, ca
 
 		} else {
 
-			// if we're just dealing with raw geometry
 			const otherTriangleCount = getTriCount( otherGeometry );
 
 			for ( let i = offset, l = count + offset; i < l; i ++ ) {
 
-				// this triangle needs to be transformed into the current BVH coordinate frame
 				const ti = bvh.resolveTriangleIndex( i );
 				setTriangle( triangle, 3 * ti, thisIndex, thisPos );
 
@@ -6037,17 +5413,14 @@ function _intersectsGeometry( nodeIndex32, bvh, otherGeometry, geometryToBvh, ca
 
 }
 
-/*********************************************************************/
-/* This file is generated from "closestPointToGeometry.template.js". */
-/*********************************************************************/
 
-const tempMatrix = /* @__PURE__ */ new Matrix4();
-const obb = /* @__PURE__ */ new OrientedBox();
-const obb2 = /* @__PURE__ */ new OrientedBox();
-const temp1 = /* @__PURE__ */ new Vector3();
-const temp2 = /* @__PURE__ */ new Vector3();
-const temp3 = /* @__PURE__ */ new Vector3();
-const temp4 = /* @__PURE__ */ new Vector3();
+const tempMatrix = new Matrix4();
+const obb = new OrientedBox();
+const obb2 = new OrientedBox();
+const temp1 = new Vector3();
+const temp2 = new Vector3();
+const temp3 = new Vector3();
+const temp4 = new Vector3();
 
 function closestPointToGeometry_indirect(
 	bvh,
@@ -6106,8 +5479,6 @@ function closestPointToGeometry_indirect(
 
 				if ( score < closestDistance && score < maxThreshold ) {
 
-					// if we know the triangles of this bounds will be intersected next then
-					// save the bounds to use during triangle checks.
 					if ( isLeaf ) {
 
 						obb2.min.copy( box.min );
@@ -6128,8 +5499,6 @@ function closestPointToGeometry_indirect(
 
 				if ( otherGeometry.boundsTree ) {
 
-					// if the other geometry has a bvh then use the accelerated path where we use shapecast to find
-					// the closest bounds in the other geometry to check.
 					const otherBvh = otherGeometry.boundsTree;
 					return otherBvh.shapecast( {
 						boundsTraverseOrder: box => {
@@ -6180,7 +5549,6 @@ function closestPointToGeometry_indirect(
 
 									}
 
-									// stop traversal if we find a point that's under the given threshold
 									if ( dist < minThreshold ) {
 
 										return true;
@@ -6196,7 +5564,6 @@ function closestPointToGeometry_indirect(
 
 				} else {
 
-					// If no bounds tree then we'll just check every triangle.
 					const triCount = getTriCount( otherGeometry );
 					for ( let i2 = 0, l2 = triCount; i2 < l2; i2 ++ ) {
 
@@ -6230,7 +5597,6 @@ function closestPointToGeometry_indirect(
 
 							}
 
-							// stop traversal if we find a point that's under the given threshold
 							if ( dist < minThreshold ) {
 
 								return true;
@@ -6286,8 +5652,6 @@ function closestPointToGeometry_indirect(
 
 }
 
-// converts the given BVH raycast intersection to align with the three.js raycast
-// structure (include object, world space distance and point).
 function convertRaycastIntersect( hit, object, raycaster ) {
 
 	if ( hit === null ) {
@@ -6304,94 +5668,20 @@ function convertRaycastIntersect( hit, object, raycaster ) {
 
 }
 
-/** @import { BufferGeometry, Sphere, Box3, Intersection, Material, Object3D, Raycaster } from 'three' */
-/** @import { ExtendedTriangle } from '../math/ExtendedTriangle.js' */
-/** @import { IntersectsBoundsCallback, IntersectsRangeCallback, BoundsTraverseOrderCallback, IntersectsRangesCallback } from './BVH.js' */
 
-const _obb = /* @__PURE__ */ new OrientedBox();
-const _ray$4 = /* @__PURE__ */ new Ray();
-const _direction = /* @__PURE__ */ new Vector3();
-const _inverseMatrix$4 = /* @__PURE__ */ new Matrix4();
-const _worldScale = /* @__PURE__ */ new Vector3();
+const _obb = new OrientedBox();
+const _ray$4 = new Ray();
+const _direction = new Vector3();
+const _inverseMatrix$4 = new Matrix4();
+const _worldScale = new Vector3();
 const _getters$1 = [ 'getX', 'getY', 'getZ' ];
 
-/**
- * @callback IntersectsTriangleCallback
- * @param {ExtendedTriangle} triangle - The triangle primitive in local space.
- * @param {number} triangleIndex - The index of the triangle in the geometry.
- * @param {boolean} contained - Whether the node bounds are fully contained by the query shape.
- * @param {number} depth - The depth of the node in the tree.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * @callback IntersectsTrianglesCallback
- * @param {ExtendedTriangle} triangle1 - Triangle from this BVH in local space.
- * @param {ExtendedTriangle} triangle2 - Triangle from `otherBvh`, transformed into local space.
- * @param {number} triangleIndex1 - Triangle index in the first geometry.
- * @param {number} triangleIndex2 - Triangle index in the second geometry.
- * @param {number} depth1 - Depth of the node in the first BVH.
- * @param {number} nodeIndex1 - Node index in the first BVH.
- * @param {number} depth2 - Depth of the node in the second BVH.
- * @param {number} nodeIndex2 - Node index in the second BVH.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * Plain-object representation of a `MeshBVH` produced by `MeshBVH.serialize` and
- * consumed by `MeshBVH.deserialize`. Suitable for transfer across WebWorker boundaries
- * or storage, with optional buffer sharing via `SharedArrayBuffer`.
- *
- * @typedef {Object} SerializedBVH
- * @property {Array<ArrayBuffer>} roots - BVH root node buffers.
- * @property {Int32Array|Uint32Array|Uint16Array|null} index - Serialized geometry index buffer.
- * @property {Uint32Array|Uint16Array|null} indirectBuffer - Indirect primitive index buffer, or `null`
- *   if the BVH was not built in indirect mode.
- */
 
-/**
- * @typedef {Object} HitPointInfo
- * @property {Vector3} point - The closest point on the mesh surface.
- * @property {number} distance - Distance from the query point to the closest point.
- * @property {number} faceIndex - Index of the triangle containing the closest point. Can be
- *   passed to `getTriangleHitPointInfo` to retrieve UV, normal, and material index.
- */
 
-/**
- * The MeshBVH generation process modifies the geometry's index bufferAttribute in place to save
- * memory. The BVH construction will use the geometry's boundingBox if it exists or set it if it
- * does not. The BVH will no longer work correctly if the index buffer is modified.
- *
- * Only triangles within the geometry's draw range (or provided `range` option) are included in the
- * BVH. When a geometry has multiple groups, only triangles within the defined group ranges are
- * included. Triangles in gaps between groups are excluded.
- *
- * Note that all query functions expect arguments in local space of the BVH and return results in
- * local space, as well. If world space results are needed they must be transformed into world space
- * using `object.matrixWorld`.
- *
- * @param {BufferGeometry} geometry
- * @param {Object} [options] - Same options as {@link GeometryBVH}.
- * @extends GeometryBVH
- */
 class MeshBVH extends GeometryBVH {
 
-	/**
-	 * Generates a representation of the complete bounds tree and the geometry index buffer which
-	 * can be used to recreate a bounds tree using the `deserialize` function. The `serialize` and
-	 * `deserialize` functions can be used to generate a MeshBVH asynchronously in a background web
-	 * worker to prevent the main thread from stuttering. The BVH roots buffer stored in the
-	 * serialized representation are the same as the ones used by the original BVH so they should
-	 * not be modified. If `SharedArrayBuffers` are used then the same BVH memory can be used for
-	 * multiple BVH in multiple WebWorkers.
-	 *
-	 * @static
-	 * @param {MeshBVH} bvh - The BVH to serialize.
-	 * @param {Object} [options]
-	 * @param {boolean} [options.cloneBuffers=true] - If `true`, the index and BVH root buffers
-	 *   are cloned so the serialized data is independent of the live BVH.
-	 * @returns {SerializedBVH}
-	 */
 	static serialize( bvh, options = {} ) {
 
 		options = {
@@ -6427,19 +5717,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Returns a new MeshBVH instance from the serialized data. `geometry` is the geometry used
-	 * to generate the original BVH `data` was derived from. The root buffers stored in `data`
-	 * are set directly on the new BVH so the memory is shared.
-	 *
-	 * @static
-	 * @param {SerializedBVH} data - Serialized BVH data.
-	 * @param {BufferGeometry} geometry - The geometry the BVH was originally built from.
-	 * @param {Object} [options]
-	 * @param {boolean} [options.setIndex=true] - If `true`, sets `geometry.index` from the
-	 *   serialized index buffer (creating one if none exists).
-	 * @returns {MeshBVH}
-	 */
 	static deserialize( data, geometry, options = {} ) {
 
 		options = {
@@ -6450,8 +5727,6 @@ class MeshBVH extends GeometryBVH {
 
 		const { index, roots, indirectBuffer } = data;
 
-		// handle backwards compatibility by fixing up the buffer roots
-		// see issue gkjohnson/three-mesh-bvh#759
 		if ( ! data.version ) {
 
 			console.warn(
@@ -6485,7 +5760,6 @@ class MeshBVH extends GeometryBVH {
 
 		return bvh;
 
-		// convert version 0 serialized data (uint32 indices) to version 1 (node indices)
 		function fixupVersion0( roots ) {
 
 			for ( let rootIndex = 0; rootIndex < roots.length; rootIndex ++ ) {
@@ -6494,14 +5768,12 @@ class MeshBVH extends GeometryBVH {
 				const uint32Array = new Uint32Array( root );
 				const uint16Array = new Uint16Array( root );
 
-				// iterate over nodes and convert right child offsets
 				for ( let node = 0, l = root.byteLength / BYTES_PER_NODE; node < l; node ++ ) {
 
 					const node32Index = UINT32_PER_NODE * node;
 					const node16Index = 2 * node32Index;
 					if ( ! IS_LEAF( node16Index, uint16Array ) ) {
 
-						// convert absolute right child offset to relative offset
 						uint32Array[ node32Index + 6 ] = uint32Array[ node32Index + 6 ] / UINT32_PER_NODE - node;
 
 					}
@@ -6520,13 +5792,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Helper function for use when `indirect` is set to true. This function takes a triangle
-	 * index in the BVH layout and returns the associated triangle index in the geometry index
-	 * buffer or position attribute.
-	 * @type {function(number): number}
-	 * @readonly
-	 */
 	get resolveTriangleIndex() {
 
 		return this.resolvePrimitiveIndex;
@@ -6549,24 +5814,12 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Adjusts all triangle offsets stored in the BVH by the given offset. This is useful when the
-	 * triangle data has been compacted or shifted in the geometry buffers (e.g. in `BatchedMesh`
-	 * when geometries are compacted using the 'optimize' function or constructing a 'merged' BVH).
-	 * This function only adjusts the BVH to point to different triangles in the geometry. The
-	 * geometry's index buffer and/or position attributes must be updated separately to match.
-	 *
-	 * @param {number} offset
-	 * @returns {void}
-	 */
-	// implement abstract methods from BVH base class
 	shiftTriangleOffsets( offset ) {
 
 		return super.shiftPrimitiveOffsets( offset );
 
 	}
 
-	// write primitive bounds to the buffer - used only for validateBounds at the moment
 	writePrimitiveBounds( i, targetBuffer, baseIndex ) {
 
 		const geometry = this.geometry;
@@ -6603,7 +5856,6 @@ class MeshBVH extends GeometryBVH {
 			if ( b > max ) max = b;
 			if ( c > max ) max = c;
 
-			// Write in min/max format [minx, miny, minz, maxx, maxy, maxz]
 			targetBuffer[ baseIndex + el ] = min;
 			targetBuffer[ baseIndex + el + 3 ] = max;
 
@@ -6613,10 +5865,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	// precomputes the bounding box for each triangle; required for quickly calculating tree splits.
-	// result is an array of size count * 6 where triangle i maps to a
-	// [x_center, x_delta, y_center, y_delta, z_center, z_delta] tuple starting at index (i - offset) * 6,
-	// representing the center and half-extent in each dimension of triangle i
 	computePrimitiveBounds( offset, count, targetBuffer ) {
 
 		const geometry = this.geometry;
@@ -6631,10 +5879,8 @@ class MeshBVH extends GeometryBVH {
 
 		}
 
-		// used for non-normalized positions
 		const posArr = posAttr.array;
 
-		// support for an interleaved position buffer
 		const bufferOffset = posAttr.offset || 0;
 		let stride = 3;
 		if ( posAttr.isInterleavedBufferAttribute ) {
@@ -6643,11 +5889,9 @@ class MeshBVH extends GeometryBVH {
 
 		}
 
-		// used for normalized positions
 		const getters = [ 'getX', 'getY', 'getZ' ];
 		const writeOffset = targetBuffer.offset;
 
-		// iterate over the triangle range
 		for ( let i = offset, l = offset + count; i < l; i ++ ) {
 
 			const tri = indirectBuffer ? indirectBuffer[ i ] : i;
@@ -6666,8 +5910,6 @@ class MeshBVH extends GeometryBVH {
 
 			}
 
-			// we add the stride and offset here since we access the array directly
-			// below for the sake of performance
 			if ( ! normalized ) {
 
 				ai = ai * stride + bufferOffset;
@@ -6702,9 +5944,6 @@ class MeshBVH extends GeometryBVH {
 				if ( b > max ) max = b;
 				if ( c > max ) max = c;
 
-				// Increase the bounds size by float32 epsilon to avoid precision errors when
-				// converting to 32 bit float. Scale the epsilon by the size of the numbers being
-				// worked with.
 				const halfExtents = ( max - min ) / 2;
 				const el2 = el * 2;
 				targetBuffer[ boundsIndexOffset + el2 + 0 ] = min + halfExtents;
@@ -6718,15 +5957,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * A convenience function for performing a raycast based on a mesh. Results are formed like
-	 * three.js raycast results in world frame.
-	 *
-	 * @param {Object3D} object
-	 * @param {Raycaster} raycaster
-	 * @param {Array<Intersection>} [intersects=[]]
-	 * @returns {Array<Intersection>}
-	 */
 	raycastObject3D( object, raycaster, intersects = [] ) {
 
 		const { material } = object;
@@ -6776,14 +6006,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Refit the node bounds to the current triangle positions. This is quicker than regenerating
-	 * a new BVH but will not be optimal after significant changes to the vertices. `nodeIndices`
-	 * is a set of node indices (provided by the `shapecast` function) that need to be refit
-	 * including all internal nodes.
-	 *
-	 * @param {Set<number>|Array<number>|null} [nodeIndices=null]
-	 */
 	refit( nodeIndices = null ) {
 
 		const refitFunc = this.indirect ? refit_indirect : refit;
@@ -6791,27 +6013,7 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/* Core Cast Functions */
 
-	/**
-	 * Returns all raycast triangle hits in unsorted order. It is expected that `ray` is in the
-	 * frame of the BVH already. Likewise the returned results are also provided in the local
-	 * frame of the BVH. The `side` identifier is used to determine the side to check when
-	 * raycasting or a material with the given side field can be passed. If an array of materials
-	 * is provided then it is expected that the geometry has groups and the appropriate material
-	 * side is used per group.
-	 *
-	 * Note that unlike three.js' Raycaster results the points and distances in the intersections
-	 * returned from this function are relative to the local frame of the MeshBVH. When using the
-	 * `acceleratedRaycast` function as an override for `Mesh.raycast` they are transformed into
-	 * world space to be consistent with three's results.
-	 *
-	 * @param {Ray} ray
-	 * @param {number|Material|Array<Material>} [materialOrSide=FrontSide]
-	 * @param {number} [near=0]
-	 * @param {number} [far=Infinity]
-	 * @returns {Array<Intersection>}
-	 */
 	raycast( ray, materialOrSide = FrontSide, near = 0, far = Infinity ) {
 
 		const roots = this._roots;
@@ -6827,17 +6029,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Returns the first raycast hit in the model. This is typically much faster than returning
-	 * all hits. See `raycast` for information on the side and material options as well as the
-	 * frame of the returned intersections.
-	 *
-	 * @param {Ray} ray
-	 * @param {number|Material|Array<Material>} [materialOrSide=FrontSide]
-	 * @param {number} [near=0]
-	 * @param {number} [far=Infinity]
-	 * @returns {Intersection|null}
-	 */
 	raycastFirst( ray, materialOrSide = FrontSide, near = 0, far = Infinity ) {
 
 		const roots = this._roots;
@@ -6859,18 +6050,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Returns whether or not the mesh intersects the given geometry.
-	 *
-	 * The `geometryToBvh` parameter is the transform of the geometry in the BVH's local frame.
-	 *
-	 * Performance improves considerably if the provided geometry also has a `boundsTree`.
-	 *
-	 * @param {BufferGeometry} otherGeometry
-	 * @param {Matrix4} geometryToBvh - Transform of `otherGeometry` into the local space of
-	 *   this BVH.
-	 * @returns {boolean}
-	 */
 	intersectsGeometry( otherGeometry, geomToMesh ) {
 
 		let result = false;
@@ -6892,19 +6071,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * A generalized cast function that can be used to implement intersection logic for custom
-	 * shapes. This is used internally for `intersectsBox`, `intersectsSphere`, and more. The
-	 * function returns as soon as a triangle has been reported as intersected and returns `true`
-	 * if a triangle has been intersected.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsTriangleCallback} [callbacks.intersectsTriangle]
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
 	shapecast( callbacks ) {
 
 		const triangle = ExtendedTrianglePool.getPrimitive();
@@ -6914,8 +6080,6 @@ class MeshBVH extends GeometryBVH {
 				intersectsPrimitive: callbacks.intersectsTriangle,
 				scratchPrimitive: triangle,
 
-				// TODO: is the performance significant enough for the added complexity here?
-				// can we just use one function?
 				iterate: this.indirect ? iterateOverTriangles_indirect : iterateOverTriangles$1,
 			}
 		);
@@ -6925,22 +6089,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * A generalized cast function that traverses two BVH structures simultaneously to perform
-	 * intersection tests between them. This is used internally by `intersectsGeometry`. The
-	 * function returns `true` as soon as a triangle pair has been reported as intersected by
-	 * the callbacks.
-	 *
-	 * `matrixToLocal` is a Matrix4 that transforms `otherBvh` into the local space of this BVH.
-	 * The other BVH's triangles are transformed by this matrix before intersection tests.
-	 *
-	 * @param {MeshBVH} otherBvh
-	 * @param {Matrix4} matrixToLocal - Transforms `otherBvh` into the local space of this BVH.
-	 * @param {Object} callbacks
-	 * @param {IntersectsRangesCallback} [callbacks.intersectsRanges]
-	 * @param {IntersectsTrianglesCallback} [callbacks.intersectsTriangles]
-	 * @returns {boolean}
-	 */
 	bvhcast( otherBvh, matrixToLocal, callbacks ) {
 
 		let {
@@ -6981,7 +6129,6 @@ class MeshBVH extends GeometryBVH {
 
 			};
 
-		// generate triangle callback if needed
 		if ( intersectsTriangles ) {
 
 			if ( ! ( otherBvh instanceof MeshBVH ) ) {
@@ -7049,17 +6196,7 @@ class MeshBVH extends GeometryBVH {
 	}
 
 
-	/* Derived Cast Functions */
 
-	/**
-	 * Returns whether or not the mesh intersects the given box.
-	 *
-	 * The `boxToBvh` parameter is the transform of the box in the meshes frame.
-	 *
-	 * @param {Box3} box
-	 * @param {Matrix4} boxToBvh - Transform of the box in the local space of this BVH.
-	 * @returns {boolean}
-	 */
 	intersectsBox( box, boxToMesh ) {
 
 		_obb.set( box.min, box.max, boxToMesh );
@@ -7074,12 +6211,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Returns whether or not the mesh intersects the given sphere.
-	 *
-	 * @param {Sphere} sphere
-	 * @returns {boolean}
-	 */
 	intersectsSphere( sphere ) {
 
 		return this.shapecast(
@@ -7091,35 +6222,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Computes the closest distance from the geometry to the mesh and puts the closest point on
-	 * the mesh in `target1` (in the frame of the BVH) and the closest point on the other
-	 * geometry in `target2` (in the geometry frame). If `target1` is not provided a new Object
-	 * is created and returned from the function.
-	 *
-	 * The `geometryToBvh` parameter is the transform of the geometry in the BVH's local frame.
-	 *
-	 * If a point is found that is closer than `minThreshold` then the function will return that
-	 * result early. Any triangles or points outside of `maxThreshold` are ignored. If no point
-	 * is found within the min / max thresholds then `null` is returned and the target objects
-	 * are not modified.
-	 *
-	 * The returned faceIndex in `target1` and `target2` can be used with the standalone function
-	 * `getTriangleHitPointInfo` to obtain more information like UV coordinates, triangle normal
-	 * and materialIndex.
-	 *
-	 * _Note that this function can be very slow if `geometry` does not have a
-	 * `geometry.boundsTree` computed._
-	 *
-	 * @param {BufferGeometry} otherGeometry
-	 * @param {Matrix4} geometryToBvh - Transform of `otherGeometry` into the local space of
-	 *   this BVH.
-	 * @param {HitPointInfo} [target1={}]
-	 * @param {HitPointInfo} [target2={}]
-	 * @param {number} [minThreshold=0]
-	 * @param {number} [maxThreshold=Infinity]
-	 * @returns {HitPointInfo|null}
-	 */
 	closestPointToGeometry( otherGeometry, geometryToBvh, target1 = { }, target2 = { }, minThreshold = 0, maxThreshold = Infinity ) {
 
 		const closestPointToGeometryFunc = this.indirect ? closestPointToGeometry_indirect : closestPointToGeometry;
@@ -7135,25 +6237,6 @@ class MeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Computes the closest distance from the point to the mesh and gives additional information
-	 * in `target`. The target can be left undefined to default to a new object which is
-	 * ultimately returned by the function.
-	 *
-	 * If a point is found that is closer than `minThreshold` then the function will return that
-	 * result early. Any triangles or points outside of `maxThreshold` are ignored. If no point
-	 * is found within the min / max thresholds then `null` is returned and the `target` object
-	 * is not modified.
-	 *
-	 * The returned faceIndex can be used with the standalone function `getTriangleHitPointInfo`
-	 * to obtain more information like UV coordinates, triangle normal and materialIndex.
-	 *
-	 * @param {Vector3} point
-	 * @param {HitPointInfo} [target={}]
-	 * @param {number} [minThreshold=0]
-	 * @param {number} [maxThreshold=Infinity]
-	 * @returns {HitPointInfo|null}
-	 */
 	closestPointToPoint( point, target = { }, minThreshold = 0, maxThreshold = Infinity ) {
 
 		return closestPointToPoint(
@@ -7168,32 +6251,17 @@ class MeshBVH extends GeometryBVH {
 
 }
 
-/** @import { BufferGeometry } from 'three' */
-/** @import { IntersectsBoundsCallback, IntersectsRangeCallback, BoundsTraverseOrderCallback } from './BVH.js' */
 
-const _inverseMatrix$3 = /* @__PURE__ */ new Matrix4();
-const _ray$3 = /* @__PURE__ */ new Ray();
-const _linePool = /* @__PURE__ */ new PrimitivePool( () => new Line3() );
-const _intersectPointOnRay = /*@__PURE__*/ new Vector3();
-const _intersectPointOnSegment = /*@__PURE__*/ new Vector3();
-const _box$2 = /* @__PURE__ */ new Box3();
-const _vec$3 = /* @__PURE__ */ new Vector3();
+const _inverseMatrix$3 = new Matrix4();
+const _ray$3 = new Ray();
+const _linePool = new PrimitivePool( () => new Line3() );
+const _intersectPointOnRay = new Vector3();
+const _intersectPointOnSegment = new Vector3();
+const _box$2 = new Box3();
+const _vec$3 = new Vector3();
 const _getters = [ 'getX', 'getY', 'getZ' ];
 
-/**
- * @callback IntersectsLineCallback
- * @param {Line3} line - The line segment primitive in local space.
- * @param {number} index - The primitive index within the BVH buffer.
- * @param {boolean} contained - Whether the node bounds are fully contained by the query shape.
- * @param {number} depth - The depth of the node in the tree.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * BVH for `THREE.LineSegments` geometries. Each BVH primitive represents one line segment
- * (two consecutive vertices).
- * @extends GeometryBVH
- */
 class LineSegmentsBVH extends GeometryBVH {
 
 	get primitiveStride() {
@@ -7210,7 +6278,6 @@ class LineSegmentsBVH extends GeometryBVH {
 		const posAttr = geometry.attributes.position;
 		const indexAttr = geometry.index;
 
-		// TODO: this may not be right for a LineLoop with a limited draw range / groups
 		const vertCount = indexAttr ? indexAttr.count : posAttr.count;
 
 		const prim = indirectBuffer ? indirectBuffer[ i ] : i;
@@ -7230,7 +6297,6 @@ class LineSegmentsBVH extends GeometryBVH {
 			const min = v0 < v1 ? v0 : v1;
 			const max = v0 > v1 ? v0 : v1;
 
-			// Write in min/max format [minx, miny, minz, maxx, maxy, maxz]
 			targetBuffer[ baseIndex + el ] = min;
 			targetBuffer[ baseIndex + el + 3 ] = max;
 
@@ -7240,17 +6306,6 @@ class LineSegmentsBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Performs a spatial query against the BVH. Extends the base `shapecast` with an
-	 * `intersectsLine` callback that is called once per line segment primitive in leaf nodes.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsLineCallback} [callbacks.intersectsLine]
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
 	shapecast( callbacks ) {
 
 		const line = _linePool.getPrimitive();
@@ -7310,7 +6365,6 @@ class LineSegmentsBVH extends GeometryBVH {
 
 					}
 
-					// early out if the box is further than the closest raycast
 					return dist < closestDistance ? INTERSECTED : NOT_INTERSECTED;
 
 				} else {
@@ -7368,13 +6422,6 @@ class LineSegmentsBVH extends GeometryBVH {
 
 }
 
-/**
- * BVH for `THREE.LineLoop` geometries. Forces indirect mode since the loop structure
- * requires that the index buffer remain unmodified.
- * @param {BufferGeometry} geometry
- * @param {Object} [options] - Same options as {@link GeometryBVH}. `indirect` is always forced to `true`.
- * @extends LineSegmentsBVH
- */
 class LineLoopBVH extends LineSegmentsBVH {
 
 	get primitiveStride() {
@@ -7385,8 +6432,6 @@ class LineLoopBVH extends LineSegmentsBVH {
 
 	constructor( geometry, options = {} ) {
 
-		// "Line" and "LineLoop" BVH must be indirect since we cannot rearrange the index
-		// buffer without breaking the lines
 		options = {
 			...options,
 			indirect: true,
@@ -7398,13 +6443,6 @@ class LineLoopBVH extends LineSegmentsBVH {
 
 }
 
-/**
- * BVH for `THREE.Line` geometries. Like `LineLoopBVH` but excludes the final closing
- * segment so the open line is accurately represented.
- * @param {BufferGeometry} geometry
- * @param {Object} [options] - Same options as {@link GeometryBVH}. `indirect` is always forced to `true`.
- * @extends LineLoopBVH
- */
 class LineBVH extends LineLoopBVH {
 
 	getRootRanges( ...args ) {
@@ -7459,27 +6497,14 @@ function iterateOverLines(
 
 }
 
-/** @import { IntersectsBoundsCallback, IntersectsRangeCallback, BoundsTraverseOrderCallback } from './BVH.js' */
 
-const _inverseMatrix$2 = /* @__PURE__ */ new Matrix4();
-const _ray$2 = /* @__PURE__ */ new Ray();
-const _pointPool = /* @__PURE__ */ new PrimitivePool( () => new Vector3() );
-const _box$1 = /* @__PURE__ */ new Box3();
-const _vec$2 = /* @__PURE__ */ new Vector3();
+const _inverseMatrix$2 = new Matrix4();
+const _ray$2 = new Ray();
+const _pointPool = new PrimitivePool( () => new Vector3() );
+const _box$1 = new Box3();
+const _vec$2 = new Vector3();
 
-/**
- * @callback IntersectsPointCallback
- * @param {Vector3} point - The point primitive in local space.
- * @param {number} index - The primitive index within the BVH buffer.
- * @param {boolean} contained - Whether the node bounds are fully contained by the query shape.
- * @param {number} depth - The depth of the node in the tree.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * BVH for `THREE.Points` geometries. Each BVH primitive represents a single point.
- * @extends GeometryBVH
- */
 class PointsBVH extends GeometryBVH {
 
 	get primitiveStride() {
@@ -7505,8 +6530,6 @@ class PointsBVH extends GeometryBVH {
 		const py = posAttr.getY( pointIndex );
 		const pz = posAttr.getZ( pointIndex );
 
-		// Write in min/max format [minx, miny, minz, maxx, maxy, maxz]
-		// For points, min equals max (epsilon padding is applied in computePrimitiveBounds)
 		targetBuffer[ baseIndex + 0 ] = px;
 		targetBuffer[ baseIndex + 1 ] = py;
 		targetBuffer[ baseIndex + 2 ] = pz;
@@ -7518,20 +6541,8 @@ class PointsBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Performs a spatial query against the BVH. Extends the base `shapecast` with an
-	 * `intersectsPoint` callback that is called once per point primitive in leaf nodes.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsPointCallback} [callbacks.intersectsPoint]
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
 	shapecast( callbacks ) {
 
-		// TODO: avoid unnecessary "iterate over points" function
 		const point = _pointPool.getPrimitive();
 		const result = super.shapecast(
 			{
@@ -7592,7 +6603,6 @@ class PointsBVH extends GeometryBVH {
 
 					}
 
-					// early out if the box is further than the closest raycast
 					return dist < closestDistance ? INTERSECTED : NOT_INTERSECTED;
 
 				} else {
@@ -7624,7 +6634,6 @@ class PointsBVH extends GeometryBVH {
 
 					closestHit = {
 						distance,
-						// TODO: this doesn't seem right?
 						distanceToRay: Math.sqrt( rayPointDistanceSq ),
 						point: intersectPoint,
 						index: geometry.index ? geometry.index.getX( index ) : index,
@@ -7689,39 +6698,18 @@ function iterateOverPoints(
 
 }
 
-/** @import { Object3D } from 'three' */
-/** @import { IntersectsBoundsCallback, IntersectsRangeCallback, BoundsTraverseOrderCallback } from './BVH.js' */
 
-const _geometry = /* @__PURE__ */ new BufferGeometry();
-const _matrix$1 = /* @__PURE__ */ new Matrix4();
-const _inverseMatrix$1 = /* @__PURE__ */ new Matrix4();
-const _box = /* @__PURE__ */ new Box3();
-const _sphere = /* @__PURE__ */ new Sphere();
-const _vec$1 = /* @__PURE__ */ new Vector3();
-const _ray$1 = /* @__PURE__ */ new Ray();
-const _mesh$1 = /* @__PURE__ */ new Mesh();
+const _geometry = new BufferGeometry();
+const _matrix$1 = new Matrix4();
+const _inverseMatrix$1 = new Matrix4();
+const _box = new Box3();
+const _sphere = new Sphere();
+const _vec$1 = new Vector3();
+const _ray$1 = new Ray();
+const _mesh$1 = new Mesh();
 const _geometryRange = {};
 
-/**
- * @callback IntersectsObjectCallback
- * @param {Object3D} object - The scene object whose bounds were intersected.
- * @param {number} instanceId - Instance index for InstancedMesh/BatchedMesh, or 0 for regular objects.
- * @param {boolean} contained - Whether the node bounds are fully contained by the query shape.
- * @param {number} depth - The depth of the node in the tree.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * BVH built from a scene hierarchy rather than a single geometry. Each leaf holds
- * one Object3D (or one instance of an InstancedMesh/BatchedMesh), enabling
- * accelerated raycasting and spatial queries across many objects at once.
- *
- * @param {Object3D | Array<Object3D>} root - Root object or array of objects.
- * @param {Object} [options] - Accepts all standard BVH options plus:
- * @param {boolean} [options.precise=false] - Use vertex-level bounds instead of cached bounding boxes.
- * @param {boolean} [options.includeInstances=true] - Treat each instance of InstancedMesh/BatchedMesh as a separate primitive.
- * @extends BVH
- */
 class ObjectBVH extends BVH {
 
 	constructor( root, options = {} ) {
@@ -7736,12 +6724,9 @@ class ObjectBVH extends BVH {
 
 		super();
 
-		// collect all the leaf node objects in the geometries
 		const objectSet = new Set();
 		collectObjects( root, objectSet );
 
-		// calculate the number of bits required for the primary id, leaving the remainder
-		// for the instanceId count
 		const objects = Array.from( objectSet );
 		const idBits = Math.ceil( Math.log2( objects.length ) );
 		const idMask = ( 1 << idBits ) - 1;
@@ -7752,7 +6737,6 @@ class ObjectBVH extends BVH {
 		this.primitiveBuffer = null;
 		this.primitiveBufferStride = 1;
 
-		// settings
 		this.precise = options.precise;
 		this.includeInstances = options.includeInstances;
 		this.matrixWorld = options.matrixWorld;
@@ -7761,11 +6745,6 @@ class ObjectBVH extends BVH {
 
 	}
 
-	/**
-	 * Returns the `Object3D` associated with a composite id as provided to `intersectsObject`.
-	 * @param {number} compositeId
-	 * @returns {Object3D}
-	 */
 	getObjectFromId( compositeId ) {
 
 		const { idMask, objects } = this;
@@ -7774,11 +6753,6 @@ class ObjectBVH extends BVH {
 
 	}
 
-	/**
-	 * Returns the instance index associated with a composite id as provided to `intersectsObject`.
-	 * @param {number} compositeId
-	 * @returns {number}
-	 */
 	getInstanceFromId( compositeId ) {
 
 		const { idMask, idBits } = this;
@@ -7790,7 +6764,6 @@ class ObjectBVH extends BVH {
 
 		const { objects, idBits, matrixWorld } = this;
 
-		// pre-cache the inverse matrix for use in the "getPrimitiveBoundingBox" function
 		_inverseMatrix$1.copy( matrixWorld ).invert();
 
 		this.primitiveBuffer = new Uint32Array( this._countPrimitives( objects ) );
@@ -7802,7 +6775,6 @@ class ObjectBVH extends BVH {
 
 	refit( ...args ) {
 
-		// pre-cache the inverse matrix for use in the "getPrimitiveBoundingBox" function
 		_inverseMatrix$1.copy( this.matrixWorld ).invert();
 
 		super.refit( ...args );
@@ -7830,17 +6802,6 @@ class ObjectBVH extends BVH {
 
 	}
 
-	/**
-	 * Performs a spatial query against the BVH. Extends the base `shapecast` with an
-	 * `intersectsObject` callback that is called once per object primitive in leaf nodes.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsObjectCallback} [callbacks.intersectsObject]
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
 	shapecast( callbacks ) {
 
 		return super.shapecast( {
@@ -7853,15 +6814,12 @@ class ObjectBVH extends BVH {
 
 	}
 
-	// TODO: this is out of sync with the MeshBVH raycast signature.
-	// Change this to "raycastObject3D"? Or add an equivalent?
 	raycast( raycaster, intersects = [] ) {
 
 		const { matrixWorld, includeInstances } = this;
 		const { firstHitOnly } = raycaster;
 		const localIntersects = [];
 
-		// transform the ray into the local bvh frame
 		_inverseMatrix$1.copy( matrixWorld ).invert();
 		_ray$1.copy( raycaster.ray ).applyMatrix4( _inverseMatrix$1 );
 
@@ -7896,7 +6854,6 @@ class ObjectBVH extends BVH {
 
 					}
 
-					// early out if the box is further than the closest raycast
 					return dist < closestDistance ? INTERSECTED : NOT_INTERSECTED;
 
 				} else {
@@ -7908,7 +6865,6 @@ class ObjectBVH extends BVH {
 			},
 			intersectsObject( object, instanceId ) {
 
-				// skip non visible objects
 				if ( ! object.visible ) {
 
 					return;
@@ -7919,7 +6875,6 @@ class ObjectBVH extends BVH {
 
 				if ( object.isInstancedMesh && includeInstances ) {
 
-					// raycast the instance
 					_mesh$1.geometry = object.geometry;
 					_mesh$1.material = object.material;
 
@@ -7944,7 +6899,6 @@ class ObjectBVH extends BVH {
 
 					}
 
-					// extract the geometry & material
 					const geometryId = object.getGeometryIdAt( instanceId );
 					const geometryRange = object.getGeometryRangeAt( geometryId, _geometryRange );
 
@@ -7955,12 +6909,10 @@ class ObjectBVH extends BVH {
 					_mesh$1.geometry = _geometry;
 					_mesh$1.material = object.material;
 
-					// perform a raycast against the proxy mesh
 					object.getMatrixAt( instanceId, _mesh$1.matrixWorld );
 					_mesh$1.matrixWorld.premultiply( object.matrixWorld );
 					_mesh$1.raycast( raycaster, localIntersects );
 
-					// fix up the fields
 					localIntersects.forEach( hit => {
 
 						hit.object = object;
@@ -7979,7 +6931,6 @@ class ObjectBVH extends BVH {
 
 				}
 
-				// find the closest hit to track
 				if ( firstHitOnly ) {
 
 					localIntersects.forEach( hit => {
@@ -8002,7 +6953,6 @@ class ObjectBVH extends BVH {
 			},
 		} );
 
-		// save the closest hit only if firstHitOnly = true
 		if ( firstHitOnly && closestHit ) {
 
 			intersects.push( closestHit );
@@ -8013,7 +6963,6 @@ class ObjectBVH extends BVH {
 
 	}
 
-	// get the bounding box of a primitive node accounting for the bvh options
 	_getPrimitiveBoundingBox( compositeId, inverseMatrixWorld, target ) {
 
 		const { objects, idMask, idBits, precise, includeInstances } = this;
@@ -8023,7 +6972,6 @@ class ObjectBVH extends BVH {
 
 		if ( ! includeInstances && ( object.isInstancedMesh || object.isBatchedMesh ) ) {
 
-			// if we're not using instances then just account for the overall bounds of the BatchedMesh and InstancedMesh
 			if ( ! object.boundingBox ) {
 
 				object.computeBoundingBox();
@@ -8052,8 +7000,6 @@ class ObjectBVH extends BVH {
 
 		} else if ( precise ) {
 
-			// calculate precise bounds if necessary by calculating the bounds of all vertices
-			// in the bvh frame
 			if ( object.isInstancedMesh ) {
 
 				object
@@ -8097,8 +7043,6 @@ class ObjectBVH extends BVH {
 
 		} else {
 
-			// otherwise use the fast path of extracting the cached, AABB bounds and transforming them
-			// into the local BVH frame
 			if ( object.isInstancedMesh ) {
 
 				if ( ! object.geometry.boundingBox ) {
@@ -8163,7 +7107,6 @@ class ObjectBVH extends BVH {
 
 	}
 
-	// counts the total number of primitives required by the objects in given array of objects
 	_countPrimitives( objects ) {
 
 		const { includeInstances } = this;
@@ -8220,8 +7163,6 @@ class ObjectBVH extends BVH {
 
 				while ( foundInstances < instanceCount && iter < maxInstanceCount ) {
 
-					// TODO: it would be better to have a consistent way of querying whether an
-					// instance were active
 					try {
 
 						object.getVisibleAt( iter );
@@ -8232,7 +7173,6 @@ class ObjectBVH extends BVH {
 
 					} catch {
 
-						//
 
 					}
 
@@ -8253,22 +7193,18 @@ class ObjectBVH extends BVH {
 
 }
 
-// id functions
-// extract the primary object id given the provided mask
 function getObjectId( id, idMask ) {
 
 	return id & idMask;
 
 }
 
-// extract the instance id given the mask and number of bits to shift
 function getInstanceId( id, idBits, idMask ) {
 
 	return ( id & ( ~ idMask ) ) >>> idBits;
 
 }
 
-// traverse the full scene and collect all leaves
 function collectObjects( root, objectSet = new Set() ) {
 
 	if ( Array.isArray( root ) ) {
@@ -8291,7 +7227,6 @@ function collectObjects( root, objectSet = new Set() ) {
 
 }
 
-// calculate precise box bounds of the given geometry in the given frame
 function getPreciseBounds( geometry, matrix, target ) {
 
 	target.makeEmpty();
@@ -8320,8 +7255,7 @@ function getPreciseBounds( geometry, matrix, target ) {
 
 }
 
-// iterator helper for raycasting
-function iterateOverObjects( offset, count, bvh, callback, contained, depth, /* scratch */ ) {
+function iterateOverObjects( offset, count, bvh, callback, contained, depth, ) {
 
 	const { primitiveBuffer, objects, idMask, idBits } = bvh;
 	for ( let i = offset, l = count + offset; i < l; i ++ ) {
@@ -8352,46 +7286,27 @@ function shrinkToSphere( box, sphere ) {
 
 }
 
-/** @import { SkinnedMesh } from 'three' */
-/** @import { IntersectsBoundsCallback, IntersectsRangeCallback, BoundsTraverseOrderCallback } from './BVH.js' */
 
-const _v0 = /* @__PURE__ */ new Vector3();
-const _v1 = /* @__PURE__ */ new Vector3();
-const _v2 = /* @__PURE__ */ new Vector3();
-const _ray = /* @__PURE__ */ new Ray();
-const _inverseMatrix = /* @__PURE__ */ new Matrix4();
-const _localPoint = /* @__PURE__ */ new Vector3();
-const _vec = /* @__PURE__ */ new Vector3();
+const _v0 = new Vector3();
+const _v1 = new Vector3();
+const _v2 = new Vector3();
+const _ray = new Ray();
+const _inverseMatrix = new Matrix4();
+const _localPoint = new Vector3();
+const _vec = new Vector3();
 const _axes = [ 'x', 'y', 'z' ];
 
 const IS_GT_REVISION_169 = parseInt( REVISION ) >= 169;
 const IS_LT_REVISION_161 = parseInt( REVISION ) <= 161;
 
-const _uvA = /* @__PURE__ */ new Vector2();
-const _uvB = /* @__PURE__ */ new Vector2();
-const _uvC = /* @__PURE__ */ new Vector2();
-const _normalA = /* @__PURE__ */ new Vector3();
-const _normalB = /* @__PURE__ */ new Vector3();
-const _normalC = /* @__PURE__ */ new Vector3();
+const _uvA = new Vector2();
+const _uvB = new Vector2();
+const _uvC = new Vector2();
+const _normalA = new Vector3();
+const _normalB = new Vector3();
+const _normalC = new Vector3();
 
-/**
- * @callback IntersectsTriangleCallback
- * @param {ExtendedTriangle} triangle - The triangle primitive in local space.
- * @param {number} index - The primitive index within the BVH buffer.
- * @param {boolean} contained - Whether the node bounds are fully contained by the query shape.
- * @param {number} depth - The depth of the node in the tree.
- * @returns {boolean} Return `true` to stop traversal.
- */
 
-/**
- * BVH for `SkinnedMesh` objects. Computes primitive bounds using
- * `SkinnedMesh.getVertexPosition` so the tree reflects the current posed state
- * of the mesh. Call `refit()` after updating the skeleton to keep bounds accurate.
- *
- * @param {SkinnedMesh} mesh
- * @param {Object} [options] - Same options as {@link GeometryBVH}.
- * @extends GeometryBVH
- */
 class SkinnedMeshBVH extends GeometryBVH {
 
 	get primitiveStride() {
@@ -8408,9 +7323,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 		}
 
-		// skip generation initially so we can add our local fields
-		// TODO: is there a more clean way to handle this? Update all subclasses to be
-		// responsible for calling "init" themselves?
 		super( mesh.geometry, {
 			...options,
 			[ SKIP_GENERATION ]: true,
@@ -8446,12 +7358,10 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 		}
 
-		// Get skinned vertex positions
 		mesh.getVertexPosition( ai, _v0 );
 		mesh.getVertexPosition( bi, _v1 );
 		mesh.getVertexPosition( ci, _v2 );
 
-		// Compute bounds for each axis
 		for ( let el = 0; el < 3; el ++ ) {
 
 			const axis = _axes[ el ];
@@ -8467,7 +7377,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 			if ( b > max ) max = b;
 			if ( c > max ) max = c;
 
-			// Write in min/max format [minx, miny, minz, maxx, maxy, maxz]
 			targetBuffer[ baseIndex + el ] = min;
 			targetBuffer[ baseIndex + el + 3 ] = max;
 
@@ -8477,17 +7386,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 	}
 
-	/**
-	 * Performs a spatial query against the BVH. Extends the base `shapecast` with an
-	 * `intersectsTriangle` callback that is called once per triangle primitive in leaf nodes.
-	 *
-	 * @param {Object} callbacks
-	 * @param {IntersectsBoundsCallback} callbacks.intersectsBounds
-	 * @param {IntersectsTriangleCallback} [callbacks.intersectsTriangle]
-	 * @param {IntersectsRangeCallback} [callbacks.intersectsRange]
-	 * @param {BoundsTraverseOrderCallback} [callbacks.boundsTraverseOrder]
-	 * @returns {boolean}
-	 */
 	shapecast( callbacks ) {
 
 		const triangle = new ExtendedTriangle();
@@ -8548,7 +7446,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 					}
 
-					// early out if the box is further than the closest raycast
 					return dist < closestDistance ? INTERSECTED : NOT_INTERSECTED;
 
 				} else {
@@ -8560,7 +7457,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 			},
 			intersectsTriangle: ( tri, triIndex ) => {
 
-				// get the intersection
 				let point = null;
 				if ( material.side === FrontSide ) {
 
@@ -8582,10 +7478,8 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 				}
 
-				// transform it into world space
 				point = point.clone().applyMatrix4( matrixWorld );
 
-				// check distance to ray
 				const dist = raycaster.ray.origin.distanceTo( point );
 				if ( dist >= raycaster.near && dist <= raycaster.far ) {
 
@@ -8595,7 +7489,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 					}
 
-					// get the vertex indices
 					const { geometry } = this;
 					const { index } = geometry;
 					const actualTri = this.resolvePrimitiveIndex( triIndex );
@@ -8613,7 +7506,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 					}
 
-					// build the intersection result
 					const hit = {
 						distance: dist,
 						point: point.clone(),
@@ -8639,7 +7531,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 					}
 
-					// add attribute fields if available
 					const uv = geometry.attributes.uv;
 					const uv1 = geometry.attributes.uv1;
 					const normal = geometry.attributes.normal;
@@ -8687,7 +7578,6 @@ class SkinnedMeshBVH extends GeometryBVH {
 
 					}
 
-					// first hit only settings
 					closestDistance = hit.distance;
 					closestHit = hit;
 
@@ -8760,12 +7650,10 @@ function iterateOverTriangles(
 
 }
 
-/** @import { Color } from 'three' */
-/** @import { GeometryBVH } from '../core/GeometryBVH.js' */
 
-const boundingBox = /* @__PURE__ */ new Box3();
-const matrix = /* @__PURE__ */ new Matrix4();
-const vec = /* @__PURE__ */ new Vector3();
+const boundingBox = new Box3();
+const matrix = new Matrix4();
+const vec = new Vector3();
 
 class BVHRootHelper extends Object3D {
 
@@ -8789,7 +7677,6 @@ class BVHRootHelper extends Object3D {
 
 	getVertexPosition( ...args ) {
 
-		// implement this function so it works with Box3.setFromObject
 		return Mesh.prototype.getVertexPosition.call( this, ...args );
 
 	}
@@ -8829,7 +7716,6 @@ class BVHRootHelper extends Object3D {
 
 		const group = this._group;
 
-		// fill in the position buffer with the bounds corners
 		let positionArray = null;
 		if ( group !== - 1 ) {
 
@@ -8853,7 +7739,6 @@ class BVHRootHelper extends Object3D {
 
 		const indexArray = this.getBVHBoundIndices( positionArray );
 
-		// update the geometry
 		const geometry = new BufferGeometry();
 		geometry.setIndex( new BufferAttribute( indexArray, 1, false ) );
 		geometry.setAttribute( 'position', new BufferAttribute( positionArray, 3, false ) );
@@ -8868,21 +7753,17 @@ class BVHRootHelper extends Object3D {
 		let indices;
 		if ( this.displayEdges ) {
 
-			// fill in the index buffer to point to the corner points
 			indices = new Uint8Array( [
-				// x axis
 				0, 4,
 				1, 5,
 				2, 6,
 				3, 7,
 
-				// y axis
 				0, 2,
 				1, 3,
 				4, 6,
 				5, 7,
 
-				// z axis
 				0, 1,
 				2, 3,
 				4, 5,
@@ -8893,21 +7774,18 @@ class BVHRootHelper extends Object3D {
 
 			indices = new Uint8Array( [
 
-				// X-, X+
 				0, 1, 2,
 				2, 1, 3,
 
 				4, 6, 5,
 				6, 7, 5,
 
-				// Y-, Y+
 				1, 4, 5,
 				0, 4, 1,
 
 				2, 3, 6,
 				3, 7, 6,
 
-				// Z-, Z+
 				0, 2, 4,
 				2, 6, 4,
 
@@ -8947,7 +7825,6 @@ class BVHRootHelper extends Object3D {
 
 	getBVHBoundPositions( bvh, group = 0, matrix = null ) {
 
-		// count the number of bounds required
 		const targetDepth = this.depth - 1;
 		const displayParents = this.displayParents;
 		let boundsCount = 0;
@@ -8966,7 +7843,6 @@ class BVHRootHelper extends Object3D {
 
 		}, group );
 
-		// fill in the position buffer with the bounds corners
 		let posIndex = 0;
 		const positionArray = new Float32Array( 8 * 3 * boundsCount );
 		bvh.traverse( ( depth, isLeaf, boundingData ) => {
@@ -9014,35 +7890,14 @@ class BVHRootHelper extends Object3D {
 
 }
 
-/**
- * A `THREE.Group` that visualizes a BVH as wireframe bounding boxes or solid
- * face overlays. Attach it as a sibling of the mesh in the scene graph and
- * call `update()` whenever the mesh's BVH or world transform changes.
- *
- * @param {Object3D | GeometryBVH | null} [mesh=null] - The mesh whose `geometry.boundsTree`
- *   should be displayed, or a `GeometryBVH` to display directly.
- * @param {GeometryBVH | number | null} [bvh=null] - The BVH to visualize. When the first
- *   argument is a `GeometryBVH`, this argument is interpreted as `depth`.
- * @param {number} [depth=10] - Maximum tree depth to display.
- * @extends Group
- */
 class BVHHelper extends Group {
 
-	/**
-	 * Shortcut to `edgeMaterial.color`.
-	 * @type {Color}
-	 * @readonly
-	 */
 	get color() {
 
 		return this.edgeMaterial.color;
 
 	}
 
-	/**
-	 * Opacity applied to both edge and mesh materials.
-	 * @type {number}
-	 */
 	get opacity() {
 
 		return this.edgeMaterial.opacity;
@@ -9072,7 +7927,6 @@ class BVHHelper extends Group {
 
 	constructor( mesh = null, bvh = null, depth = 10 ) {
 
-		// handle bvh, depth signature
 		if ( mesh instanceof MeshBVH ) {
 
 			depth = bvh || 10;
@@ -9081,7 +7935,6 @@ class BVHHelper extends Group {
 
 		}
 
-		// handle mesh, depth signature
 		if ( typeof bvh === 'number' ) {
 
 			depth = bvh;
@@ -9093,22 +7946,16 @@ class BVHHelper extends Group {
 
 		this.name = 'BVHHelper';
 
-		/** @type {number} */
 		this.depth = depth;
 
-		/** @type {Object3D | null} */
 		this.mesh = mesh;
 
-		/** @type {GeometryBVH | null} */
 		this.bvh = bvh;
 
-		/** @type {boolean} */
 		this.displayParents = false;
 
-		/** @type {boolean} */
 		this.displayEdges = true;
 
-		/** @type {number} */
 		this.instanceId = 0;
 
 		this._roots = [];
@@ -9129,27 +7976,14 @@ class BVHHelper extends Group {
 
 		meshMaterial.color = edgeMaterial.color;
 
-		/**
-		 * Material used when rendering in wireframe edge mode.
-		 * @type {LineBasicMaterial}
-		 */
 		this.edgeMaterial = edgeMaterial;
 
-		/**
-		 * Material used when rendering in solid face mode.
-		 * @type {MeshBasicMaterial}
-		 */
 		this.meshMaterial = meshMaterial;
 
 		this.update();
 
 	}
 
-	/**
-	 * Rebuilds the helper's display geometry from the current BVH state. Must
-	 * be called after changes to the BVH, `depth`, `displayParents`, or
-	 * `displayEdges`.
-	 */
 	update() {
 
 		const mesh = this.mesh;
@@ -9157,8 +7991,6 @@ class BVHHelper extends Group {
 		let bvh = this.bvh || mesh.boundsTree || mesh.geometry && mesh.geometry.boundsTree || null;
 		if ( mesh && mesh.isBatchedMesh && mesh.boundsTrees && ! bvh && instanceId >= 0 ) {
 
-			// get the bvh from a batchedMesh if not provided
-			// TODO: we should have an official way to get the geometry index cleanly
 			const drawInfo = mesh._drawInfo[ instanceId ];
 			if ( drawInfo ) {
 
@@ -9225,7 +8057,6 @@ class BVHHelper extends Group {
 
 			}
 
-			// handle batched and instanced mesh bvhs
 			if ( ( mesh.isInstancedMesh || mesh.isBatchedMesh ) && instanceId >= 0 ) {
 
 				mesh.getMatrixAt( instanceId, matrix );
@@ -9261,9 +8092,6 @@ class BVHHelper extends Group {
 
 	}
 
-	/**
-	 * Disposes of the materials and geometries used by the helper.
-	 */
 	dispose() {
 
 		this.edgeMaterial.dispose();
@@ -9291,13 +8119,10 @@ class MeshBVHHelper extends BVHHelper {
 
 }
 
-/** @import { MeshBVH } from '../core/MeshBVH.js' */
-/** @import { BVH } from '../core/BVH.js' */
 
-const _box1 = /* @__PURE__ */ new Box3();
-const _box2 = /* @__PURE__ */ new Box3();
+const _box1 = new Box3();
+const _box2 = new Box3();
 
-// https://stackoverflow.com/questions/1248302/how-to-get-the-size-of-a-javascript-object
 function getElementSize( el ) {
 
 	switch ( typeof el ) {
@@ -9369,7 +8194,6 @@ function getRootExtremes( bvh, group ) {
 
 	}, group );
 
-	// If there are no leaf nodes because the tree hasn't finished generating yet.
 	if ( result.primitives.min === Infinity ) {
 
 		result.primitives.min = 0;
@@ -9388,40 +8212,13 @@ function getRootExtremes( bvh, group ) {
 
 }
 
-/**
- * @section Debug Functions
- * @typedef {Object} BVHExtremes
- * @property {number} nodeCount Total number of nodes in the tree including leaf nodes.
- * @property {number} leafNodeCount Total number of leaf nodes in the tree.
- * @property {number} surfaceAreaScore Total tree score based on the surface area heuristic.
- * Lower is better. Useful for comparing tree quality and performance, and for detecting
- * degradation after `MeshBVH.refit` calls.
- * @property {{ min: number, max: number }} depth Min and max depth of leaf nodes.
- * @property {{ min: number, max: number }} tris Min and max triangle count in leaf nodes.
- * @property {Array<number>} splits Number of splits on each axis as a three-element array `[X, Y, Z]`.
- */
 
-/**
- * Measures the min and max extremes of the BVH tree structure, including node
- * depth, leaf primitive count, split axis distribution, and a surface-area
- * heuristic score. Returns one entry per root group in the BVH.
- * @section Debug Functions
- * @param {MeshBVH} bvh
- * @returns {Array<BVHExtremes>}
- */
 function getBVHExtremes( bvh ) {
 
 	return bvh._roots.map( ( root, i ) => getRootExtremes( bvh, i ) );
 
 }
 
-/**
- * Roughly estimates the amount of memory in bytes used by a BVH by walking
- * its object graph and summing typed-array byte lengths and primitive sizes.
- * @section Debug Functions
- * @param {BVH} bvh
- * @returns {number}
- */
 function estimateMemoryInBytes( obj ) {
 
 	const traversed = new Set();
@@ -9485,14 +8282,6 @@ function estimateMemoryInBytes( obj ) {
 
 }
 
-/**
- * Validates that every node's bounding box fully contains its children and,
- * for leaf nodes, fully contains all of its primitives. Uses `console.assert`
- * to log failures and returns `false` if any check fails.
- * @section Debug Functions
- * @param {MeshBVH} bvh
- * @returns {boolean}
- */
 function validateBounds( bvh ) {
 
 	const depthStack = [];
@@ -9515,14 +8304,11 @@ function validateBounds( bvh ) {
 
 		if ( isLeaf ) {
 
-			// Compute the actual bounds of the primitives in this leaf
 			bvh.writePrimitiveRangeBounds( offset, count, tempBuffer, 0 );
 
-			// tempBuffer is in min/max format [minx, miny, minz, maxx, maxy, maxz]
 			_box2.min.set( tempBuffer[ 0 ], tempBuffer[ 1 ], tempBuffer[ 2 ] );
 			_box2.max.set( tempBuffer[ 3 ], tempBuffer[ 4 ], tempBuffer[ 5 ] );
 
-			// Check if the stored bounds contain the actual primitive bounds
 			const isContained = _box1.containsBox( _box2 );
 			console.assert( isContained, 'Leaf bounds does not fully contain primitives.' );
 			passes = passes && isContained;
@@ -9531,7 +8317,6 @@ function validateBounds( bvh ) {
 
 		if ( parent ) {
 
-			// check if my bounds fit in my parents
 			arrayToBox( 0, parent.boundingData, _box2 );
 
 			const isContained = _box2.containsBox( _box1 );
@@ -9546,15 +8331,6 @@ function validateBounds( bvh ) {
 
 }
 
-/**
- * Returns a plain-object tree that mirrors the BVH hierarchy, useful for
- * inspecting or serialising the structure for debugging. Each node has a
- * `bounds` (`Box3`) and either `{ count, offset }` (leaf) or `{ left, right }`
- * (internal) fields.
- * @section Debug Functions
- * @param {BVH} bvh
- * @returns {Object}
- */
 function getJSONStructure( bvh ) {
 
 	const depthStack = [];
@@ -9579,7 +8355,6 @@ function getJSONStructure( bvh ) {
 
 		depthStack[ depth ] = info;
 
-		// traversal hits the left then right node
 		const parent = depthStack[ depth - 1 ];
 		if ( parent ) {
 
@@ -9601,12 +8376,9 @@ function getJSONStructure( bvh ) {
 
 }
 
-/** @import { Raycaster, Intersection } from 'three' */
-/** @import { GeometryBVH } from '../core/GeometryBVH.js' */
 
 const IS_REVISION_166 = parseInt( REVISION ) >= 166;
 
-// TODO: how can we expand these raycast functions?
 const _raycastFunctions = {
 	'Mesh': Mesh.prototype.raycast,
 	'Line': Line.prototype.raycast,
@@ -9616,25 +8388,9 @@ const _raycastFunctions = {
 	'BatchedMesh': BatchedMesh.prototype.raycast,
 };
 
-const _mesh = /* @__PURE__ */ new Mesh();
+const _mesh = new Mesh();
 const _batchIntersects = [];
 
-/**
- * An accelerated raycast function with the same signature as `THREE.Mesh.raycast`. Uses the BVH
- * for raycasting if it's available otherwise it falls back to the built-in approach. The results
- * of the function are designed to be identical to the results of the conventional
- * `THREE.Mesh.raycast` results.
- *
- * If the raycaster object being used has a property `firstHitOnly` set to `true`, then the
- * raycasting will terminate as soon as it finds the closest intersection to the ray's origin and
- * return only that intersection. This is typically several times faster than searching for all
- * intersections.
- *
- * @section Extension Utilities
- * @param {Raycaster} raycaster
- * @param {Array<Intersection>} intersects
- * @returns {void}
- */
 function acceleratedRaycast( raycaster, intersects ) {
 
 	if ( this.isBatchedMesh ) {
@@ -9689,7 +8445,6 @@ function acceleratedBatchedMeshRaycast( raycaster, intersects ) {
 
 	if ( this.boundsTrees ) {
 
-		// TODO: remove use of geometry info, instance info when r170 is minimum version
 		const boundsTrees = this.boundsTrees;
 		const drawInfo = this._drawInfo || this._instanceInfo;
 		const drawRanges = this._drawRanges || this._geometryInfo;
@@ -9707,7 +8462,6 @@ function acceleratedBatchedMeshRaycast( raycaster, intersects ) {
 
 		}
 
-		// TODO: provide new method to get instances count instead of 'drawInfo.length'
 		for ( let i = 0, l = drawInfo.length; i < l; i ++ ) {
 
 			if ( ! this.getVisibleAt( i ) ) {
@@ -9716,7 +8470,6 @@ function acceleratedBatchedMeshRaycast( raycaster, intersects ) {
 
 			}
 
-			// TODO: use getGeometryIndex
 			const geometryId = drawInfo[ i ].geometryIndex;
 
 			_mesh.geometry.boundsTree = boundsTrees[ geometryId ];
@@ -9761,19 +8514,6 @@ function acceleratedBatchedMeshRaycast( raycaster, intersects ) {
 
 }
 
-/**
- * A pre-made BufferGeometry extension function that builds a new BVH, assigns it to `boundsTree`
- * for BufferGeometry, and applies the new index buffer to the geometry. Comparable to
- * `computeBoundingBox` and `computeBoundingSphere`.
- *
- * ```js
- * THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
- * ```
- *
- * @section Extension Utilities
- * @param {Object} [options]
- * @returns {GeometryBVH}
- */
 function computeBoundsTree( options = {} ) {
 
 	const { type = MeshBVH } = options;
@@ -9782,38 +8522,12 @@ function computeBoundsTree( options = {} ) {
 
 }
 
-/**
- * A BufferGeometry extension function that disposes of the BVH.
- *
- * ```js
- * THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
- * ```
- *
- * @section Extension Utilities
- * @returns {void}
- */
 function disposeBoundsTree() {
 
 	this.boundsTree = null;
 
 }
 
-/**
- * Equivalent of `computeBoundsTree` for `BatchedMesh`. Creates the
- * `BatchedMesh.boundsTrees` array if it does not exist. If `index` is `-1`
- * BVHs for all available geometries are generated and the full array is
- * returned; otherwise only the BVH at that geometry index is generated and
- * returned.
- *
- * ```js
- * THREE.BatchedMesh.prototype.computeBoundsTree = computeBatchedBoundsTree;
- * ```
- *
- * @section Extension Utilities
- * @param {number} [index=-1]
- * @param {Object} [options]
- * @returns {GeometryBVH | Array<GeometryBVH> | null}
- */
 function computeBatchedBoundsTree( index = - 1, options = {} ) {
 
 	if ( ! IS_REVISION_166 ) {
@@ -9868,19 +8582,6 @@ function computeBatchedBoundsTree( index = - 1, options = {} ) {
 
 }
 
-/**
- * Equivalent of `disposeBoundsTree` for `BatchedMesh`. Sets entries in
- * `BatchedMesh.boundsTrees` to `null`. If `index` is `-1` all BVHs are
- * disposed; otherwise only the BVH at that geometry index is disposed.
- *
- * ```js
- * THREE.BatchedMesh.prototype.disposeBoundsTree = disposeBatchedBoundsTree;
- * ```
- *
- * @section Extension Utilities
- * @param {number} [index=-1]
- * @returns {void}
- */
 function disposeBatchedBoundsTree( index = - 1 ) {
 
 	if ( index < 0 ) {
@@ -9899,7 +8600,6 @@ function disposeBatchedBoundsTree( index = - 1 ) {
 
 }
 
-/** @import { BufferAttribute } from 'three' */
 
 function countToStringFormat( count ) {
 
@@ -9942,16 +8642,6 @@ function countToIntFormat( count ) {
 
 }
 
-/**
- * Float, Uint, and Int VertexAttributeTexture implementations are designed to simplify the
- * efficient packing of a three.js BufferAttribute into a texture. An instance can be treated as a
- * texture and when passing as a uniform to a shader they should be used as a `sampler2d`,
- * `usampler2d`, and `isampler2d` when using the Float, Uint, and Int texture types respectively.
- *
- * _extends THREE.DataTexture_
- *
- * @section Shader and Texture Packing API
- */
 class VertexAttributeTexture extends DataTexture {
 
 	constructor() {
@@ -9961,29 +8651,11 @@ class VertexAttributeTexture extends DataTexture {
 		this.magFilter = NearestFilter;
 		this.generateMipmaps = false;
 
-		/**
-		 * Treats `BufferAttribute.itemSize` as though it were set to this value when packing the
-		 * buffer attribute texture. Throws an error if the value does not divide evenly into the
-		 * length of the BufferAttribute buffer (`count * itemSize % overrideItemSize`).
-		 *
-		 * Specifically used to pack geometry indices into an RGB texture rather than an Red texture.
-		 * @type {number}
-		 */
 		this.overrideItemSize = null;
 		this._forcedType = null;
 
 	}
 
-	/**
-	 * Updates the texture to have the data contained in the passed BufferAttribute using the
-	 * BufferAttribute `itemSize` field, `normalized` field, and TypedArray layout to determine
-	 * the appropriate texture layout, format, and type. The texture dimensions will always be
-	 * square. Because these are intended to be sampled as 1D arrays the width of the texture must
-	 * be taken into account to derive a sampling uv. See `texelFetch1D` in shaderFunctions.
-	 *
-	 * @param {BufferAttribute} attribute
-	 * @returns {void}
-	 */
 	updateFrom( attr ) {
 
 		const overrideItemSize = this.overrideItemSize;
@@ -10010,7 +8682,6 @@ class VertexAttributeTexture extends DataTexture {
 		let targetType = this._forcedType;
 		let finalStride = itemSize;
 
-		// derive the type of texture this should be in the shader
 		if ( targetType === null ) {
 
 			switch ( originalBufferCons ) {
@@ -10035,7 +8706,6 @@ class VertexAttributeTexture extends DataTexture {
 
 		}
 
-		// get the target format to store the texture as
 		let type, format, normalizeValue, targetBufferCons;
 		let internalFormat = countToStringFormat( itemSize );
 		switch ( targetType ) {
@@ -10120,20 +8790,16 @@ class VertexAttributeTexture extends DataTexture {
 
 		}
 
-		// there will be a mismatch between format length and final length because
-		// RGBFormat and RGBIntegerFormat was removed
 		if ( finalStride === 3 && ( format === RGBAFormat || format === RGBAIntegerFormat ) ) {
 
 			finalStride = 4;
 
 		}
 
-		// copy the data over to the new texture array
 		const dimension = Math.ceil( Math.sqrt( count ) ) || 1;
 		const length = finalStride * dimension * dimension;
 		const dataArray = new targetBufferCons( length );
 
-		// temporarily set the normalized state to false since we have custom normalization logic
 		const originalNormalized = attr.normalized;
 		attr.normalized = false;
 		for ( let i = 0; i < count; i ++ ) {
@@ -10185,11 +8851,6 @@ class VertexAttributeTexture extends DataTexture {
 
 }
 
-/**
- * A VertexAttributeTexture that forces the unsigned integer texture type.
- * @extends VertexAttributeTexture
- * @section Shader and Texture Packing API
- */
 class UIntVertexAttributeTexture extends VertexAttributeTexture {
 
 	constructor() {
@@ -10201,11 +8862,6 @@ class UIntVertexAttributeTexture extends VertexAttributeTexture {
 
 }
 
-/**
- * A VertexAttributeTexture that forces the signed integer texture type.
- * @extends VertexAttributeTexture
- * @section Shader and Texture Packing API
- */
 class IntVertexAttributeTexture extends VertexAttributeTexture {
 
 	constructor() {
@@ -10218,11 +8874,6 @@ class IntVertexAttributeTexture extends VertexAttributeTexture {
 
 }
 
-/**
- * A VertexAttributeTexture that forces the float texture type.
- * @extends VertexAttributeTexture
- * @section Shader and Texture Packing API
- */
 class FloatVertexAttributeTexture extends VertexAttributeTexture {
 
 	constructor() {
@@ -10234,16 +8885,7 @@ class FloatVertexAttributeTexture extends VertexAttributeTexture {
 
 }
 
-/** @import { MeshBVH } from '../core/MeshBVH.js' */
 
-/**
- * A shader uniform object corresponding to the `BVH` shader struct defined in shaderStructs. The
- * object contains four textures containing information about the BVH and geometry so it can be
- * queried in a shader using the bvh intersection functions defined in shaderFunctions. This object
- * is intended to be used as a shader uniform and read in the shader as a `BVH` struct.
- *
- * @section Shader and Texture Packing API
- */
 class MeshBVHUniformStruct {
 
 	constructor() {
@@ -10258,12 +8900,6 @@ class MeshBVHUniformStruct {
 
 	}
 
-	/**
-	 * Updates the object and associated textures with data from the provided BVH.
-	 *
-	 * @param {MeshBVH} bvh
-	 * @returns {void}
-	 */
 	updateFrom( bvh ) {
 
 		const { geometry } = bvh;
@@ -10271,7 +8907,6 @@ class MeshBVHUniformStruct {
 
 		this.position.updateFrom( geometry.attributes.position );
 
-		// dereference a new index attribute if we're using indirect storage
 		if ( bvh.indirect ) {
 
 			const indirectBuffer = bvh._indirectBuffer;
@@ -10304,11 +8939,6 @@ class MeshBVHUniformStruct {
 
 	}
 
-	/**
-	 * Dispose of the associated textures.
-	 *
-	 * @returns {void}
-	 */
 	dispose() {
 
 		const { index, position, bvhBounds, bvhContents } = this;
@@ -10355,8 +8985,6 @@ function bvhToTextures( bvh, boundsTexture, contentsTexture ) {
 	const uint32Array = new Uint32Array( root );
 	const float32Array = new Float32Array( root );
 
-	// Both bounds need two elements per node so compute the height so it's twice as long as
-	// the width so we can expand the row by two and still have a square texture
 	const nodeCount = root.byteLength / BYTES_PER_NODE;
 	const boundsDimension = 2 * Math.ceil( Math.sqrt( nodeCount / 2 ) );
 	const boundsArray = new Float32Array( 4 * boundsDimension * boundsDimension );
@@ -10423,22 +9051,20 @@ function bvhToTextures( bvh, boundsTexture, contentsTexture ) {
 
 }
 
-/** @import { Mesh, Material, Object3D } from 'three' */
 
-const _positionVector = /*@__PURE__*/ new Vector3();
-const _normalVector = /*@__PURE__*/ new Vector3();
-const _tangentVector = /*@__PURE__*/ new Vector3();
-const _tangentVector4 = /*@__PURE__*/ new Vector4();
+const _positionVector = new Vector3();
+const _normalVector = new Vector3();
+const _tangentVector = new Vector3();
+const _tangentVector4 = new Vector4();
 
-const _morphVector = /*@__PURE__*/ new Vector3();
-const _temp = /*@__PURE__*/ new Vector3();
+const _morphVector = new Vector3();
+const _temp = new Vector3();
 
-const _skinIndex = /*@__PURE__*/ new Vector4();
-const _skinWeight = /*@__PURE__*/ new Vector4();
-const _matrix = /*@__PURE__*/ new Matrix4();
-const _boneMatrix = /*@__PURE__*/ new Matrix4();
+const _skinIndex = new Vector4();
+const _skinWeight = new Vector4();
+const _matrix = new Matrix4();
+const _boneMatrix = new Matrix4();
 
-// Confirms that the two provided attributes are compatible
 function validateAttributes( attr1, attr2 ) {
 
 	if ( ! attr1 && ! attr2 ) {
@@ -10460,7 +9086,6 @@ function validateAttributes( attr1, attr2 ) {
 
 }
 
-// Clones the given attribute with a new compatible buffer attribute but no data
 function createAttributeClone( attr, countOverride = null ) {
 
 	const cons = attr.array.constructor;
@@ -10472,8 +9097,6 @@ function createAttributeClone( attr, countOverride = null ) {
 
 }
 
-// target offset is the number of elements in the target buffer stride to skip before copying the
-// attributes contents in to.
 function copyAttributeContents( attr, target, targetOffset = 0 ) {
 
 	if ( attr.isInterleavedBufferAttribute ) {
@@ -10501,7 +9124,6 @@ function copyAttributeContents( attr, target, targetOffset = 0 ) {
 
 }
 
-// Adds the "matrix" multiplied by "scale" to "target"
 function addScaledMatrix( target, matrix, scale ) {
 
 	const targetArray = target.elements;
@@ -10514,7 +9136,6 @@ function addScaledMatrix( target, matrix, scale ) {
 
 }
 
-// A version of "SkinnedMesh.boneTransform" for normals
 function boneNormalTransform( mesh, index, target ) {
 
 	const skeleton = mesh.skeleton;
@@ -10549,7 +9170,6 @@ function boneNormalTransform( mesh, index, target ) {
 
 }
 
-// Applies the morph target data to the target vector
 function applyMorphTarget( morphData, morphInfluences, morphTargetsRelative, i, target ) {
 
 	_morphVector.set( 0, 0, 0 );
@@ -10578,7 +9198,6 @@ function applyMorphTarget( morphData, morphInfluences, morphTargetsRelative, i, 
 
 }
 
-// Modified version of BufferGeometryUtils.mergeBufferGeometries that ignores morph targets and updates a attributes in place
 function mergeBufferGeometries( geometries, options = { useGroups: false, updateIndex: false, skipAttributes: [] }, targetGeometry = new BufferGeometry() ) {
 
 	const isIndexed = geometries[ 0 ].index !== null;
@@ -10595,14 +9214,12 @@ function mergeBufferGeometries( geometries, options = { useGroups: false, update
 		const geometry = geometries[ i ];
 		let attributesCount = 0;
 
-		// ensure that all geometries are indexed, or none
 		if ( isIndexed !== ( geometry.index !== null ) ) {
 
 			throw new Error( 'StaticGeometryGenerator: All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.' );
 
 		}
 
-		// gather attributes, exit early if they're different
 		for ( const name in geometry.attributes ) {
 
 			if ( ! attributesUsed.has( name ) ) {
@@ -10622,7 +9239,6 @@ function mergeBufferGeometries( geometries, options = { useGroups: false, update
 
 		}
 
-		// ensure geometries have the same number of attributes
 		if ( attributesCount !== attributesUsed.size ) {
 
 			throw new Error( 'StaticGeometryGenerator: Make sure all geometries have the same number of attributes.' );
@@ -10653,7 +9269,6 @@ function mergeBufferGeometries( geometries, options = { useGroups: false, update
 
 	}
 
-	// merge indices
 	if ( isIndexed ) {
 
 		let forceUpdateIndex = false;
@@ -10699,7 +9314,6 @@ function mergeBufferGeometries( geometries, options = { useGroups: false, update
 
 	}
 
-	// merge attributes
 	for ( const name in attributes ) {
 
 		const attrList = attributes[ name ];
@@ -10807,7 +9421,6 @@ function invertGeometry( geometry ) {
 
 }
 
-// Checks whether the geometry changed between this and last evaluation
 class GeometryDiff {
 
 	constructor( mesh ) {
@@ -10834,7 +9447,6 @@ class GeometryDiff {
 
 		if ( skeleton ) {
 
-			// ensure the bone matrix array is updated to the appropriate length
 			if ( ! skeleton.boneTexture ) {
 
 				skeleton.computeBoneTexture();
@@ -10843,7 +9455,6 @@ class GeometryDiff {
 
 			skeleton.update();
 
-			// copy data if possible otherwise clone it
 			const boneMatrices = skeleton.boneMatrices;
 			if ( ! this.boneMatrices || this.boneMatrices.length !== boneMatrices.length ) {
 
@@ -10880,17 +9491,8 @@ class GeometryDiff {
 
 }
 
-/**
- * A utility class for taking a set of SkinnedMeshes or morph target geometry and baking it into
- * a single, static geometry that a BVH can be generated for.
- */
 class StaticGeometryGenerator {
 
-	/**
-	 * Takes an array of object hierarchies to bake into a single static geometry.
-	 *
-	 * @param {Object3D|Array<Object3D>} meshes
-	 */
 	constructor( meshes ) {
 
 		if ( ! Array.isArray( meshes ) ) {
@@ -10914,39 +9516,18 @@ class StaticGeometryGenerator {
 
 		} );
 
-		/**
-		 * @type {Array<Mesh>}
-		 */
 		this.meshes = finalMeshes;
 
-		/**
-		 * If true then groups are used to support an array of materials on the mesh.
-		 * @type {boolean}
-		 */
 		this.useGroups = true;
 
-		/**
-		 * Whether to transform the vertices of the geometry by the world transforms of each mesh when generating.
-		 * @type {boolean}
-		 */
 		this.applyWorldTransforms = true;
 
-		/**
-		 * The set of attributes to copy onto the static geometry.
-		 * @type {Array<string>}
-		 */
 		this.attributes = [ 'position', 'normal', 'color', 'tangent', 'uv', 'uv2' ];
 		this._intermediateGeometry = new Array( finalMeshes.length ).fill().map( () => new BufferGeometry() );
 		this._diffMap = new WeakMap();
 
 	}
 
-	/**
-	 * Returns an array of materials for the meshes to be merged. These can be used alongside the
-	 * generated geometry when creating a mesh: `new Mesh( geometry, generator.getMaterials() )`.
-	 *
-	 * @returns {Array<Material>}
-	 */
 	getMaterials() {
 
 		const materials = [];
@@ -10967,23 +9548,8 @@ class StaticGeometryGenerator {
 
 	}
 
-	/**
-	 * Generates a single, static geometry for the passed meshes. When generating for the first
-	 * time an empty target geometry is expected. The same generated geometry can be passed into
-	 * the function on subsequent calls to update the geometry in place to save memory. An error
-	 * will be thrown if the attributes or geometry on the meshes to bake has been changed and
-	 * are incompatible lengths, types, etc.
-	 *
-	 * On subsequent calls the "index" buffer will not be modified so any BVH generated for the
-	 * geometry is unaffected. Once the geometry is updated the `MeshBVH.refit` function can be
-	 * called to update the BVH.
-	 *
-	 * @param {BufferGeometry} [targetGeometry]
-	 * @returns {BufferGeometry}
-	 */
 	generate( targetGeometry = new BufferGeometry() ) {
 
-		// track which attributes have been updated and which to skip to avoid unnecessary attribute copies
 		let skipAttributes = [];
 		const { meshes, useGroups, _intermediateGeometry, _diffMap } = this;
 		for ( let i = 0, l = meshes.length; i < l; i ++ ) {
@@ -11016,10 +9582,8 @@ class StaticGeometryGenerator {
 
 		if ( _intermediateGeometry.length === 0 ) {
 
-			// if there are no geometries then just create a fake empty geometry to provide
 			targetGeometry.setIndex( null );
 
-			// remove all geometry
 			const attrs = targetGeometry.attributes;
 			for ( const key in attrs ) {
 
@@ -11027,7 +9591,6 @@ class StaticGeometryGenerator {
 
 			}
 
-			// create dummy attributes
 			for ( const key in this.attributes ) {
 
 				targetGeometry.setAttribute( this.attributes[ key ], new BufferAttribute( new Float32Array( 0 ), 4, false ) );
@@ -11059,7 +9622,6 @@ class StaticGeometryGenerator {
 		const attributes = geometry.attributes;
 		const targetAttributes = targetGeometry.attributes;
 
-		// initialize the attributes if they don't exist
 		if ( ! targetGeometry.index && geometry.index ) {
 
 			targetGeometry.index = geometry.index.clone();
@@ -11084,7 +9646,6 @@ class StaticGeometryGenerator {
 
 		}
 
-		// ensure the attributes are consistent
 		validateAttributes( geometry.index, targetGeometry.index );
 		validateAttributes( attributes.position, targetAttributes.position );
 
@@ -11100,7 +9661,6 @@ class StaticGeometryGenerator {
 
 		}
 
-		// generate transformed vertex attribute data
 		const position = attributes.position;
 		const normal = includeNormal ? attributes.normal : null;
 		const tangent = includeTangent ? attributes.tangent : null;
@@ -11112,14 +9672,12 @@ class StaticGeometryGenerator {
 		const normalMatrix = new Matrix3();
 		normalMatrix.getNormalMatrix( mesh.matrixWorld );
 
-		// copy the index
 		if ( geometry.index ) {
 
 			targetGeometry.index.array.set( geometry.index.array );
 
 		}
 
-		// copy and apply other attributes
 		for ( let i = 0, l = attributes.position.count; i < l; i ++ ) {
 
 			_positionVector.fromBufferAttribute( position, i );
@@ -11136,7 +9694,6 @@ class StaticGeometryGenerator {
 
 			}
 
-			// apply morph target transform
 			if ( morphInfluences ) {
 
 				if ( morphPosition ) {
@@ -11159,7 +9716,6 @@ class StaticGeometryGenerator {
 
 			}
 
-			// apply bone transform
 			if ( mesh.isSkinnedMesh ) {
 
 				mesh.applyBoneTransform( i, _positionVector );
@@ -11177,7 +9733,6 @@ class StaticGeometryGenerator {
 
 			}
 
-			// update the vectors of the attributes
 			if ( applyWorldTransforms ) {
 
 				_positionVector.applyMatrix4( mesh.matrixWorld );
@@ -11212,7 +9767,6 @@ class StaticGeometryGenerator {
 
 		}
 
-		// copy other attributes over
 		for ( const i in this.attributes ) {
 
 			const key = this.attributes[ i ];
@@ -11245,18 +9799,7 @@ class StaticGeometryGenerator {
 
 }
 
-/**
- * Set of shader functions used for interacting with the packed BVH in a shader and sampling
- * VertexAttributeTextures. Provides common utility functions including `texelFetch1D`. See
- * [src/webgl/glsl](https://github.com/gkjohnson/three-mesh-bvh/tree/master/src/webgl/glsl)
- * for full implementations and declarations.
- *
- * Accessed as `BVHShaderGLSL.common_functions`.
- *
- * @section Shader and Texture Packing API
- * @type {string}
- */
-const common_functions = /* glsl */`
+const common_functions = `
 
 // A stack of uint32 indices can can store the indices for
 // a perfectly balanced tree with a depth up to 31. Lower stack
@@ -11340,20 +9883,8 @@ void ndcToCameraRay(
 }
 `;
 
-// Distance to Point
 
-/**
- * Set of shader functions used for interacting with the packed BVH in a shader and sampling
- * VertexAttributeTextures. Provides distance query functions. See
- * [src/webgl/glsl](https://github.com/gkjohnson/three-mesh-bvh/tree/master/src/webgl/glsl)
- * for full implementations and declarations.
- *
- * Accessed as `BVHShaderGLSL.bvh_distance_functions`.
- *
- * @section Shader and Texture Packing API
- * @type {string}
- */
-const bvh_distance_functions = /* glsl */`
+const bvh_distance_functions = `
 
 float dot2( vec3 v ) {
 
@@ -11550,18 +10081,7 @@ float _bvhClosestPointToPoint(
 }
 `;
 
-/**
- * Set of shader functions used for interacting with the packed BVH in a shader and sampling
- * VertexAttributeTextures. Provides ray intersection functions. See
- * [src/webgl/glsl](https://github.com/gkjohnson/three-mesh-bvh/tree/master/src/webgl/glsl)
- * for full implementations and declarations.
- *
- * Accessed as `BVHShaderGLSL.bvh_ray_functions`.
- *
- * @section Shader and Texture Packing API
- * @type {string}
- */
-const bvh_ray_functions = /* glsl */`
+const bvh_ray_functions = `
 
 #ifndef TRI_INTERSECT_EPSILON
 #define TRI_INTERSECT_EPSILON 1e-5
@@ -11775,21 +10295,8 @@ bool _bvhIntersectFirstHit(
 }
 `;
 
-// Note that a struct cannot be used for the hit record including faceIndices, faceNormal, barycoord,
-// side, and dist because on some mobile GPUS (such as Adreno) numbers are afforded less precision specifically
-// when in a struct leading to inaccurate hit results. See KhronosGroup/WebGL#3351 for more details.
 
-/**
- * Set of shader structs and defined constants used for interacting with the packed BVH in a
- * shader. See [src/webgl/glsl/bvh_struct_definitions.glsl.js](https://github.com/gkjohnson/three-mesh-bvh/blob/master/src/webgl/glsl/bvh_struct_definitions.glsl.js)
- * for full implementations and declarations.
- *
- * Accessed as `BVHShaderGLSL.bvh_struct_definitions`.
- *
- * @section Shader and Texture Packing API
- * @type {string}
- */
-const bvh_struct_definitions = /* glsl */`
+const bvh_struct_definitions = `
 struct BVH {
 
 	usampler2D index;
@@ -11801,7 +10308,7 @@ struct BVH {
 };
 `;
 
-var BVHShaderGLSL = /*#__PURE__*/Object.freeze({
+var BVHShaderGLSL = Object.freeze({
 	__proto__: null,
 	bvh_distance_functions: bvh_distance_functions,
 	bvh_ray_functions: bvh_ray_functions,

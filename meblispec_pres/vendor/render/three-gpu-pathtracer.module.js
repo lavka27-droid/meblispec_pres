@@ -1,13 +1,7 @@
-// three-gpu-pathtracer 0.0.24 (MIT, Garrett Johnson, github.com/gkjohnson/three-gpu-pathtracer) — сборка npm build/index.module.js.
-// Kubitt: изменены ТОЛЬКО пути импорта (без правки importmap страницы — её отпечаток держит CSP): 'three-mesh-bvh' → ./three-mesh-bvh.module.js,
-// 'three/examples/jsm/postprocessing/Pass.js' → 'three/addons/postprocessing/Pass.js' (вендорен из three 0.185.1). Лицензия — LICENSE-three-gpu-pathtracer.
-// ПРАВКА КОДА одна строка: RenderTarget2DArray ставит texture.renderTarget = this (см. «Kubitt 27.09» внутри) — чтобы photo.js мог освободить массив текстур.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector4, Matrix3, MeshBasicMaterial, Mesh, ShaderMaterial, NoBlending, Vector2, WebGLRenderTarget, FloatType, RGBAFormat, NearestFilter, PerspectiveCamera, DataUtils, HalfFloatType, Source, DataTexture, LinearFilter, RepeatWrapping, RedFormat, ClampToEdgeWrapping, Quaternion, DataArrayTexture, DoubleSide, BackSide, FrontSide, Color, WebGLArrayRenderTarget, UnsignedByteType, NoToneMapping, RGFormat, NormalBlending, Spherical, EquirectangularReflectionMapping, LinearMipMapLinearFilter, Clock, Scene, AdditiveBlending, Camera, SpotLight, RectAreaLight, PMREMGenerator, MeshStandardMaterial } from 'three';
 import { SAH, MeshBVH, FloatVertexAttributeTexture, MeshBVHUniformStruct, UIntVertexAttributeTexture, BVHShaderGLSL } from './three-mesh-bvh.module.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-// target offset is the number of elements in the target buffer stride to skip before copying the
-// attributes contents in to.
 function copyAttributeContents( attr, target, targetOffset = 0 ) {
 
 	if ( attr.isInterleavedBufferAttribute ) {
@@ -35,7 +29,6 @@ function copyAttributeContents( attr, target, targetOffset = 0 ) {
 
 }
 
-// Clones the given attribute with a new compatible buffer attribute but no data
 function createAttributeClone( attr, countOverride = null ) {
 
 	const cons = attr.array.constructor;
@@ -47,7 +40,6 @@ function createAttributeClone( attr, countOverride = null ) {
 
 }
 
-// Confirms that the two provided attributes are compatible. Returns false if they are not.
 function validateAttributes( attr1, attr2 ) {
 
 	if ( ! attr1 && ! attr2 ) {
@@ -92,14 +84,12 @@ function validateMergeability( geometries ) {
 		const geometry = geometries[ i ];
 		let attributesCount = 0;
 
-		// ensure that all geometries are indexed, or none
 		if ( isIndexed !== ( geometry.index !== null ) ) {
 
 			throw new Error( 'StaticGeometryGenerator: All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.' );
 
 		}
 
-		// gather attributes, exit early if they're different
 		for ( const name in geometry.attributes ) {
 
 			if ( ! attributesUsed.has( name ) ) {
@@ -112,7 +102,6 @@ function validateMergeability( geometries ) {
 
 		}
 
-		// ensure geometries have the same number of attributes
 		if ( attributesCount !== attributesUsed.size ) {
 
 			throw new Error( 'StaticGeometryGenerator: All geometries must have the same number of attributes.' );
@@ -171,7 +160,6 @@ function trimMismatchedAttributes( target, indexCount, attrCount ) {
 
 }
 
-// Modified version of BufferGeometryUtils.mergeBufferGeometries that ignores morph targets and updates a attributes in place
 function mergeGeometries( geometries, options = {}, targetGeometry = new BufferGeometry() ) {
 
 	const {
@@ -181,7 +169,6 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 		overwriteIndex = true,
 	} = options;
 
-	// check if we can merge these geometries
 	validateMergeability( geometries );
 
 	const isIndexed = geometries[ 0 ].index !== null;
@@ -189,7 +176,6 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 	const totalAttributeCount = getTotalAttributeCount( geometries );
 	trimMismatchedAttributes( targetGeometry, totalIndexCount, totalAttributeCount );
 
-	// set up groups
 	if ( useGroups ) {
 
 		let offset = 0;
@@ -215,11 +201,8 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 
 	}
 
-	// generate the final geometry
-	// skip the assigning any attributes for items in the above array
 	if ( isIndexed ) {
 
-		// set up the index if it doesn't exist
 		let forceUpdateIndex = false;
 		if ( ! targetGeometry.index ) {
 
@@ -230,7 +213,6 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 
 		if ( forceUpdateIndex || overwriteIndex ) {
 
-			// copy the index data to the target geometry
 			let targetOffset = 0;
 			let indexOffset = 0;
 			const targetIndex = targetGeometry.getIndex();
@@ -258,7 +240,6 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 
 	}
 
-	// copy all the attribute data over
 	const attributes = Object.keys( geometries[ 0 ].attributes );
 	for ( let i = 0, l = attributes.length; i < l; i ++ ) {
 
@@ -283,7 +264,6 @@ function mergeGeometries( geometries, options = {}, targetGeometry = new BufferG
 
 				if ( key === 'color' && targetAttribute.itemSize !== attr.itemSize ) {
 
-					// make sure the color attribute is aligned with itemSize 3 to 4
 					for ( let index = offset, l = attr.count; index < l; index ++ ) {
 
 						attr.setXYZW( index, targetAttribute.getX( index ), targetAttribute.getY( index ), targetAttribute.getZ( index ), 1.0 );
@@ -322,7 +302,6 @@ function updateMaterialIndexAttribute( geometry, materials, allMaterials ) {
 	let materialIndexAttribute = geometry.getAttribute( 'materialIndex' );
 	if ( ! materialIndexAttribute || materialIndexAttribute.count !== vertCount ) {
 
-		// use an array with the minimum precision required to store all material id references.
 		let array;
 		if ( allMaterials.length <= 255 ) {
 
@@ -372,7 +351,6 @@ function setCommonAttributes( geometry, attributes ) {
 
 	if ( ! geometry.index ) {
 
-		// TODO: compute a typed array
 		const indexCount = geometry.attributes.position.count;
 		const array = new Array( indexCount );
 		for ( let i = 0; i < indexCount; i ++ ) {
@@ -407,7 +385,6 @@ function setCommonAttributes( geometry, attributes ) {
 
 	if ( ! geometry.attributes.tangent && ( attributes && attributes.includes( 'tangent' ) ) ) {
 
-		// compute tangents requires a uv and normal buffer
 		if ( geometry.attributes.uv && geometry.attributes.normal ) {
 
 			geometry.computeTangents();
@@ -432,8 +409,6 @@ function setCommonAttributes( geometry, attributes ) {
 
 }
 
-// https://www.geeksforgeeks.org/how-to-create-hash-from-string-in-javascript/
-// https://stackoverflow.com/questions/7616461/generate-a-hash-from-string-in-javascript
 function bufferToHash( buffer ) {
 
 	let hash = 0;
@@ -489,8 +464,6 @@ function getSkeletonHash( mesh ) {
 
 		}
 
-		// we can't use the texture version here because it will change even
-		// when the bones haven't
 		const dataHash = bufferToHash( skeleton.boneTexture.image.data.buffer );
 		return `${ dataHash }_${ skeleton.boneTexture.uuid }`;
 
@@ -502,7 +475,6 @@ function getSkeletonHash( mesh ) {
 
 }
 
-// Checks whether the geometry changed between this and last evaluation
 class MeshDiff {
 
 	constructor( mesh = null ) {
@@ -548,20 +520,19 @@ class MeshDiff {
 
 }
 
-const _positionVector = /*@__PURE__*/ new Vector3();
-const _normalVector = /*@__PURE__*/ new Vector3();
-const _tangentVector = /*@__PURE__*/ new Vector3();
-const _tangentVector4 = /*@__PURE__*/ new Vector4();
+const _positionVector = new Vector3();
+const _normalVector = new Vector3();
+const _tangentVector = new Vector3();
+const _tangentVector4 = new Vector4();
 
-const _morphVector = /*@__PURE__*/ new Vector3();
-const _temp = /*@__PURE__*/ new Vector3();
+const _morphVector = new Vector3();
+const _temp = new Vector3();
 
-const _skinIndex = /*@__PURE__*/ new Vector4();
-const _skinWeight = /*@__PURE__*/ new Vector4();
-const _matrix = /*@__PURE__*/ new Matrix4();
-const _boneMatrix = /*@__PURE__*/ new Matrix4();
+const _skinIndex = new Vector4();
+const _skinWeight = new Vector4();
+const _matrix = new Matrix4();
+const _boneMatrix = new Matrix4();
 
-// A version of "SkinnedMesh.boneTransform" for normals
 function boneNormalTransform( mesh, index, target ) {
 
 	const skeleton = mesh.skeleton;
@@ -596,7 +567,6 @@ function boneNormalTransform( mesh, index, target ) {
 
 }
 
-// Applies the morph target data to the target vector
 function applyMorphTarget( morphData, morphInfluences, morphTargetsRelative, i, target ) {
 
 	_morphVector.set( 0, 0, 0 );
@@ -625,7 +595,6 @@ function applyMorphTarget( morphData, morphInfluences, morphTargetsRelative, i, 
 
 }
 
-// Adds the "matrix" multiplied by "scale" to "target"
 function addScaledMatrix( target, matrix, scale ) {
 
 	const targetArray = target.elements;
@@ -638,7 +607,6 @@ function addScaledMatrix( target, matrix, scale ) {
 
 }
 
-// inverts the geometry in place
 function invertGeometry( geometry ) {
 
 	const { index, attributes } = geometry;
@@ -695,7 +663,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 	const attributes = geometry.attributes;
 	const targetAttributes = targetGeometry.attributes;
 
-	// strip any unused and unneeded attributes
 	for ( const key in targetGeometry.attributes ) {
 
 		if ( ! options.attributes.includes( key ) || ! ( key in geometry.attributes ) ) {
@@ -706,7 +673,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 	}
 
-	// initialize the attributes if they don't exist
 	if ( ! targetGeometry.index && geometry.index ) {
 
 		targetGeometry.index = geometry.index.clone();
@@ -731,7 +697,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 	}
 
-	// ensure the attributes are consistent
 	validateAttributes( geometry.index, targetGeometry.index );
 	validateAttributes( attributes.position, targetAttributes.position );
 
@@ -747,7 +712,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 	}
 
-	// generate transformed vertex attribute data
 	const position = attributes.position;
 	const normal = includeNormal ? attributes.normal : null;
 	const tangent = includeTangent ? attributes.tangent : null;
@@ -759,14 +723,12 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 	const normalMatrix = new Matrix3();
 	normalMatrix.getNormalMatrix( mesh.matrixWorld );
 
-	// copy the index
 	if ( geometry.index ) {
 
 		targetGeometry.index.array.set( geometry.index.array );
 
 	}
 
-	// copy and apply other attributes
 	for ( let i = 0, l = attributes.position.count; i < l; i ++ ) {
 
 		_positionVector.fromBufferAttribute( position, i );
@@ -783,7 +745,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 		}
 
-		// apply morph target transform
 		if ( morphInfluences ) {
 
 			if ( morphPosition ) {
@@ -806,7 +767,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 		}
 
-		// apply bone transform
 		if ( mesh.isSkinnedMesh ) {
 
 			mesh.applyBoneTransform( i, _positionVector );
@@ -824,7 +784,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 		}
 
-		// update the vectors of the attributes
 		if ( applyWorldTransforms ) {
 
 			_positionVector.applyMatrix4( mesh.matrixWorld );
@@ -859,7 +818,6 @@ function convertToStaticGeometry( mesh, options = {}, targetGeometry = new Buffe
 
 	}
 
-	// copy other attributes over
 	for ( const i in options.attributes ) {
 
 		const key = options.attributes[ i ];
@@ -901,8 +859,6 @@ class BakedGeometry extends BufferGeometry {
 
 	}
 
-	// returns whether the passed mesh is compatible with this baked geometry
-	// such that it can be updated without resizing attributes
 	isCompatible( mesh, attributes ) {
 
 		const geometry = mesh.geometry;
@@ -948,7 +904,6 @@ const NO_CHANGE = 0;
 const GEOMETRY_ADJUSTED = 1;
 const GEOMETRY_REBUILT = 2;
 
-// iterate over only the meshes in the provided objects
 function flatTraverseMeshes( objects, cb ) {
 
 	for ( let i = 0, l = objects.length; i < l; i ++ ) {
@@ -968,7 +923,6 @@ function flatTraverseMeshes( objects, cb ) {
 
 }
 
-// return the set of materials used by the provided meshes
 function getMaterials( meshes ) {
 
 	const materials = [];
@@ -993,13 +947,10 @@ function getMaterials( meshes ) {
 
 function mergeGeometryList( geometries, target, options ) {
 
-	// If we have no geometry to merge then provide an empty geometry.
 	if ( geometries.length === 0 ) {
 
-		// if there are no geometries then just create a fake empty geometry to provide
 		target.setIndex( null );
 
-		// remove all geometry
 		const attrs = target.attributes;
 		for ( const key in attrs ) {
 
@@ -1007,7 +958,6 @@ function mergeGeometryList( geometries, target, options ) {
 
 		}
 
-		// create dummy attributes
 		for ( const key in options.attributes ) {
 
 			target.setAttribute( options.attributes[ key ], new BufferAttribute( new Float32Array( 0 ), 4, false ) );
@@ -1020,7 +970,6 @@ function mergeGeometryList( geometries, target, options ) {
 
 	}
 
-	// Mark all attributes as needing an update
 	for ( const key in target.attributes ) {
 
 		target.attributes[ key ].needsUpdate = true;
@@ -1051,7 +1000,6 @@ class StaticGeometryGenerator {
 
 	_getDummyMesh() {
 
-		// return a consistent dummy mesh
 		if ( ! this._dummyMesh ) {
 
 			const dummyMaterial = new MeshBasicMaterial();
@@ -1067,7 +1015,6 @@ class StaticGeometryGenerator {
 
 	_getMeshes() {
 
-		// iterate over only the meshes in the provided objects
 		const meshes = [];
 		flatTraverseMeshes( this.objects, mesh => {
 
@@ -1075,7 +1022,6 @@ class StaticGeometryGenerator {
 
 		} );
 
-		// Sort the geometry so it's in a reliable order
 		meshes.sort( ( a, b ) => {
 
 			if ( a.uuid > b.uuid ) return 1;
@@ -1111,9 +1057,6 @@ class StaticGeometryGenerator {
 			const meshKey = mesh.uuid;
 			unusedMeshKeys.delete( meshKey );
 
-			// initialize the intermediate geometry
-			// if the mesh and source geometry have changed in such a way that they are no longer
-			// compatible then regenerate the baked geometry from scratch
 			let geom = _intermediateGeometry.get( meshKey );
 			if ( ! geom || ! geom.isCompatible( mesh, this.attributes ) ) {
 
@@ -1128,12 +1071,8 @@ class StaticGeometryGenerator {
 
 			}
 
-			// transform the geometry into the intermediate buffer geometry, saving whether
-			// or not it changed.
 			if ( geom.updateFrom( mesh, convertOptions ) ) {
 
-				// TODO: provide option for only generating the set of attributes that are present
-				// and are in the attributes array
 				if ( this.generateMissingAttributes ) {
 
 					setCommonAttributes( geom, this.attributes );
@@ -1168,7 +1107,6 @@ class StaticGeometryGenerator {
 
 	generate( targetGeometry = new BufferGeometry() ) {
 
-		// track which attributes have been updated and which to skip to avoid unnecessary attribute copies
 		const { useGroups, overwriteIndex, _intermediateGeometry, _geometryMergeSets } = this;
 
 		const meshes = this._getMeshes();
@@ -1176,10 +1114,8 @@ class StaticGeometryGenerator {
 		const mergeGeometry = [];
 		const previousMergeInfo = _geometryMergeSets.get( targetGeometry ) || [];
 
-		// update all the intermediate static geometry representations
 		this._updateIntermediateGeometries();
 
-		// get the list of geometries to merge
 		let forceUpdate = false;
 		if ( meshes.length !== previousMergeInfo.length ) {
 
@@ -1211,10 +1147,8 @@ class StaticGeometryGenerator {
 
 		}
 
-		// If we have no geometry to merge then provide an empty geometry.
 		mergeGeometryList( mergeGeometry, targetGeometry, { useGroups, forceUpdate, skipAssigningAttributes, overwriteIndex } );
 
-		// force update means the attribute buffer lengths have changed
 		if ( forceUpdate ) {
 
 			targetGeometry.dispose();
@@ -1240,7 +1174,6 @@ class StaticGeometryGenerator {
 
 }
 
-// collect the textures from the materials
 function getTextures$1( materials ) {
 
 	const textureSet = new Set();
@@ -1264,7 +1197,6 @@ function getTextures$1( materials ) {
 
 }
 
-// collect the lights in the scene
 function getLights$1( objects ) {
 
 	const lights = [];
@@ -1320,12 +1252,10 @@ class PathTracingSceneGenerator {
 
 	constructor( objects ) {
 
-		// options
 		this.bvhOptions = {};
 		this.attributes = [ 'position', 'normal', 'tangent', 'color', 'uv', 'uv2' ];
 		this.generateBVH = true;
 
-		// state
 		this.bvh = null;
 		this.geometry = new BufferGeometry();
 		this.staticGeometryGenerator = new StaticGeometryGenerator( objects );
@@ -1358,8 +1288,6 @@ class PathTracingSceneGenerator {
 
 		if ( this.bvh instanceof Promise ) {
 
-			// if a bvh is already being generated we can wait for that to finish
-			// and build another with the latest data while sharing the results.
 			if ( ! this._pendingGenerate ) {
 
 				this._pendingGenerate = new Promise( async () => {
@@ -1367,7 +1295,6 @@ class PathTracingSceneGenerator {
 					await this.bvh;
 					this._pendingGenerate = null;
 
-					// TODO: support multiple callbacks queued?
 					return this.generateAsync( onProgress );
 
 				} );
@@ -1395,8 +1322,6 @@ class PathTracingSceneGenerator {
 		const objects = staticGeometryGenerator.objects;
 		staticGeometryGenerator.attributes = attributes;
 
-		// update the skeleton animations in case WebGLRenderer is not running
-		// to update it.
 		objects.forEach( o => {
 
 			o.traverse( c => {
@@ -1411,7 +1336,6 @@ class PathTracingSceneGenerator {
 
 		} );
 
-		// generate the geometry
 		const result = staticGeometryGenerator.generate( geometry );
 		const materials = result.materials;
 		let needsMaterialIndexUpdate = result.changeType !== NO_CHANGE || this._materialUuids === null || this._materialUuids.length !== length;
@@ -1440,7 +1364,6 @@ class PathTracingSceneGenerator {
 
 		}
 
-		// only generate a new bvh if the objects used have changed
 		if ( this.generateBVH ) {
 
 			if ( this.bvh instanceof Promise ) {
@@ -1554,7 +1477,6 @@ class MaterialBase extends ShaderMaterial {
 
 	}
 
-	// sets the given named define value and sets "needsUpdate" to true if it's different
 	setDefine( name, value = undefined ) {
 
 		if ( value === undefined || value === null ) {
@@ -1601,7 +1523,7 @@ class BlendMaterial extends MaterialBase {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 
 				varying vec2 vUv;
 
@@ -1612,7 +1534,7 @@ class BlendMaterial extends MaterialBase {
 
 				}`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 
 				uniform float opacity;
 
@@ -1650,12 +1572,7 @@ class BlendMaterial extends MaterialBase {
 
 }
 
-// References
-// - https://jcgt.org/published/0009/04/01/
-// - Code from https://www.shadertoy.com/view/WtGyDm
 
-// functions to generate multi-dimensions variables of the same functions
-// to support 1, 2, 3, and 4 dimensional sobol sampling.
 function generateSobolFunctionVariants( dim = 1 ) {
 
 	let type = 'uint';
@@ -1665,7 +1582,7 @@ function generateSobolFunctionVariants( dim = 1 ) {
 
 	}
 
-	return /* glsl */`
+	return `
 		${ type } sobolReverseBits( ${ type } x ) {
 
 			x = ( ( ( x & 0xaaaaaaaau ) >> 1 ) | ( ( x & 0x55555555u ) << 1 ) );
@@ -1735,7 +1652,7 @@ function generateSobolSampleFunctions( dim = 1 ) {
 
 	}
 
-	return /* glsl */`
+	return `
 
 		${ vtype } sobol${ num }( int effect ) {
 
@@ -1757,7 +1674,7 @@ function generateSobolSampleFunctions( dim = 1 ) {
 
 }
 
-const sobol_common = /* glsl */`
+const sobol_common = `
 
 	// Utils
 	const float SOBOL_FACTOR = 1.0 / 16777216.0;
@@ -1782,7 +1699,7 @@ const sobol_common = /* glsl */`
 
 `;
 
-const sobol_point_generation = /* glsl */`
+const sobol_point_generation = `
 
 	const uint SOBOL_DIRECTIONS_1[ 32 ] = uint[ 32 ](
 		0x80000000u, 0xc0000000u, 0xa0000000u, 0xf0000000u,
@@ -1862,7 +1779,7 @@ const sobol_point_generation = /* glsl */`
 
 `;
 
-const sobol_functions = /* glsl */`
+const sobol_functions = `
 
 	// Seeds
 	uniform sampler2D sobolTexture;
@@ -1921,7 +1838,7 @@ class SobolNumbersMaterial extends MaterialBase {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 
 				varying vec2 vUv;
 				void main() {
@@ -1932,7 +1849,7 @@ class SobolNumbersMaterial extends MaterialBase {
 				}
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 
 				${ sobol_common }
 				${ sobol_point_generation }
@@ -2080,13 +1997,8 @@ function binarySearchFindClosestIndexOf( array, targetValue, offset = 0, count =
 
 	while ( lower < upper ) {
 
-		// calculate the midpoint for this iteration using a bitwise shift right operator to save 1 floating point multiplication
-		// and 1 truncation from the double tilde operator to improve performance
-		// this results in much better performance over using standard "~ ~ ( (lower + upper) ) / 2" to calculate the midpoint
 		const mid = ( lower + upper ) >> 1;
 
-		// check if the middle array value is above or below the target and shift
-		// which half of the array we're looking at
 		if ( array[ mid ] < targetValue ) {
 
 			lower = mid + 1;
@@ -2105,20 +2017,16 @@ function binarySearchFindClosestIndexOf( array, targetValue, offset = 0, count =
 
 function colorToLuminance( r, g, b ) {
 
-	// https://en.wikipedia.org/wiki/Relative_luminance
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 }
 
-// ensures the data is all floating point values and flipY is false
 function preprocessEnvMap( envMap, targetType = HalfFloatType ) {
 
 	const map = envMap.clone();
 	map.source = new Source( { ...map.image } );
 	const { width, height, data } = map.image;
 
-	// TODO: is there a simple way to avoid cloning and adjusting the env map data here?
-	// convert the data from half float uint 16 arrays to float arrays for cdf computation
 	let newData = data;
 	if ( map.type !== targetType ) {
 
@@ -2171,7 +2079,6 @@ function preprocessEnvMap( envMap, targetType = HalfFloatType ) {
 
 	}
 
-	// remove any y flipping for cdf computation
 	if ( map.flipY ) {
 
 		const ogData = newData;
@@ -2206,8 +2113,6 @@ class EquirectHdrInfoUniform {
 
 	constructor() {
 
-		// Default to a white texture and associated weights so we don't
-		// just render black initially.
 		const blackTex = new DataTexture( toHalfFloatArray( new Float32Array( [ 0, 0, 0, 0 ] ) ), 1, 1 );
 		blackTex.type = HalfFloatType;
 		blackTex.format = RGBAFormat;
@@ -2218,8 +2123,6 @@ class EquirectHdrInfoUniform {
 		blackTex.generateMipmaps = false;
 		blackTex.needsUpdate = true;
 
-		// Stores a map of [0, 1] value -> cumulative importance row & pdf
-		// used to sampling a random value to a relevant row to sample from
 		const marginalWeights = new DataTexture( toHalfFloatArray( new Float32Array( [ 0, 1 ] ) ), 1, 2 );
 		marginalWeights.type = HalfFloatType;
 		marginalWeights.format = RedFormat;
@@ -2228,8 +2131,6 @@ class EquirectHdrInfoUniform {
 		marginalWeights.generateMipmaps = false;
 		marginalWeights.needsUpdate = true;
 
-		// Stores a map of [0, 1] value -> cumulative importance column & pdf
-		// used to sampling a random value to a relevant pixel to sample from
 		const conditionalWeights = new DataTexture( toHalfFloatArray( new Float32Array( [ 0, 0, 1, 1 ] ) ), 2, 2 );
 		conditionalWeights.type = HalfFloatType;
 		conditionalWeights.format = RedFormat;
@@ -2243,10 +2144,6 @@ class EquirectHdrInfoUniform {
 		this.conditionalWeights = conditionalWeights;
 		this.totalSum = 0;
 
-		// TODO: Add support for float or half float types here. We need to pass this into
-		// the preprocess function and ensure our CDF and MDF textures are appropriately sized
-		// Ideally we wouldn't upscale a bit depth if we didn't need to.
-		// this.type = HalfFloatType;
 
 	}
 
@@ -2260,18 +2157,13 @@ class EquirectHdrInfoUniform {
 
 	updateFrom( hdr ) {
 
-		// https://github.com/knightcrawler25/GLSL-PathTracer/blob/3c6fd9b6b3da47cd50c527eeb45845eef06c55c3/src/loaders/hdrloader.cpp
-		// https://pbr-book.org/3ed-2018/Light_Transport_I_Surface_Reflection/Sampling_Light_Sources#InfiniteAreaLights
 		const map = preprocessEnvMap( hdr );
 		map.wrapS = RepeatWrapping;
 		map.wrapT = ClampToEdgeWrapping;
 
 		const { width, height, data } = map.image;
 
-		// "conditional" = "pixel relative to row pixels sum"
-		// "marginal" = "row relative to row sum"
 
-		// track the importance of any given pixel in the image by tracking its weight relative to other pixels in the image
 		const pdfConditional = new Float32Array( width * height );
 		const cdfConditional = new Float32Array( width * height );
 
@@ -2290,9 +2182,6 @@ class EquirectHdrInfoUniform {
 				const g = DataUtils.fromHalfFloat( data[ 4 * i + 1 ] );
 				const b = DataUtils.fromHalfFloat( data[ 4 * i + 2 ] );
 
-				// the probability of the pixel being selected in this row is the
-				// scale of the luminance relative to the rest of the pixels.
-				// TODO: this should also account for the solid angle of the pixel when sampling
 				const weight = colorToLuminance( r, g, b );
 				cumulativeRowWeight += weight;
 				totalSumValue += weight;
@@ -2302,10 +2191,8 @@ class EquirectHdrInfoUniform {
 
 			}
 
-			// can happen if the row is all black
 			if ( cumulativeRowWeight !== 0 ) {
 
-				// scale the pdf and cdf to [0.0, 1.0]
 				for ( let i = y * width, l = y * width + width; i < l; i ++ ) {
 
 					pdfConditional[ i ] /= cumulativeRowWeight;
@@ -2317,16 +2204,13 @@ class EquirectHdrInfoUniform {
 
 			cumulativeWeightMarginal += cumulativeRowWeight;
 
-			// compute the marginal pdf and cdf along the height of the map.
 			pdfMarginal[ y ] = cumulativeRowWeight;
 			cdfMarginal[ y ] = cumulativeWeightMarginal;
 
 		}
 
-		// can happen if the texture is all black
 		if ( cumulativeWeightMarginal !== 0 ) {
 
-			// scale the marginal pdf and cdf to [0.0, 1.0]
 			for ( let i = 0, l = pdfMarginal.length; i < l; i ++ ) {
 
 				pdfMarginal[ i ] /= cumulativeWeightMarginal;
@@ -2336,14 +2220,9 @@ class EquirectHdrInfoUniform {
 
 		}
 
-		// compute a sorted index of distributions and the probabilities along them for both
-		// the marginal and conditional data. These will be used to sample with a random number
-		// to retrieve a uv value to sample in the environment map.
-		// These values continually increase so it's okay to interpolate between them.
 		const marginalDataArray = new Uint16Array( height );
 		const conditionalDataArray = new Uint16Array( width * height );
 
-		// we add a half texel offset so we're sampling the center of the pixel
 		for ( let i = 0; i < height; i ++ ) {
 
 			const dist = ( i + 1 ) / height;
@@ -2440,21 +2319,17 @@ class LightsInfoUniformStruct {
 			const baseIndex = i * LIGHT_PIXELS * 4;
 			let index = 0;
 
-			// initialize to 0
 			for ( let p = 0; p < LIGHT_PIXELS * 4; p ++ ) {
 
 				floatArray[ baseIndex + p ] = 0;
 
 			}
 
-			// sample 1
-		    // position
 			l.getWorldPosition( v );
 			floatArray[ baseIndex + ( index ++ ) ] = v.x;
 			floatArray[ baseIndex + ( index ++ ) ] = v.y;
 			floatArray[ baseIndex + ( index ++ ) ] = v.z;
 
-			// type
 			let type = RECT_AREA_LIGHT;
 			if ( l.isRectAreaLight && l.isCircular ) {
 
@@ -2476,21 +2351,16 @@ class LightsInfoUniformStruct {
 
 			floatArray[ baseIndex + ( index ++ ) ] = type;
 
-			// sample 2
-			// color
 			floatArray[ baseIndex + ( index ++ ) ] = l.color.r;
 			floatArray[ baseIndex + ( index ++ ) ] = l.color.g;
 			floatArray[ baseIndex + ( index ++ ) ] = l.color.b;
 
-			// intensity
 			floatArray[ baseIndex + ( index ++ ) ] = l.intensity;
 
 			l.getWorldQuaternion( worldQuaternion );
 
 			if ( l.isRectAreaLight ) {
 
-				// sample 3
-				// u vector
 				u.set( l.width, 0, 0 ).applyQuaternion( worldQuaternion );
 
 				floatArray[ baseIndex + ( index ++ ) ] = u.x;
@@ -2498,15 +2368,12 @@ class LightsInfoUniformStruct {
 				floatArray[ baseIndex + ( index ++ ) ] = u.z;
 				index ++;
 
-				// sample 4
-				// v vector
 				v.set( 0, l.height, 0 ).applyQuaternion( worldQuaternion );
 
 				floatArray[ baseIndex + ( index ++ ) ] = v.x;
 				floatArray[ baseIndex + ( index ++ ) ] = v.y;
 				floatArray[ baseIndex + ( index ++ ) ] = v.z;
 
-				// area
 				floatArray[ baseIndex + ( index ++ ) ] = u.cross( v ).length() * ( l.isCircular ? ( Math.PI / 4.0 ) : 1.0 );
 
 			} else if ( l.isSpotLight ) {
@@ -2517,8 +2384,6 @@ class LightsInfoUniformStruct {
 				m.lookAt( eye, target, up );
 				worldQuaternion.setFromRotationMatrix( m );
 
-				// sample 3
-				// u vector
 				u.set( 1, 0, 0 ).applyQuaternion( worldQuaternion );
 
 				floatArray[ baseIndex + ( index ++ ) ] = u.x;
@@ -2526,52 +2391,37 @@ class LightsInfoUniformStruct {
 				floatArray[ baseIndex + ( index ++ ) ] = u.z;
 				index ++;
 
-				// sample 4
-				// v vector
 				v.set( 0, 1, 0 ).applyQuaternion( worldQuaternion );
 
 				floatArray[ baseIndex + ( index ++ ) ] = v.x;
 				floatArray[ baseIndex + ( index ++ ) ] = v.y;
 				floatArray[ baseIndex + ( index ++ ) ] = v.z;
 
-				// area
 				floatArray[ baseIndex + ( index ++ ) ] = Math.PI * radius * radius;
 
-				// sample 5
-				// radius
 				floatArray[ baseIndex + ( index ++ ) ] = radius;
 
-				// decay
 				floatArray[ baseIndex + ( index ++ ) ] = l.decay;
 
-				// distance
 				floatArray[ baseIndex + ( index ++ ) ] = l.distance;
 
-				// coneCos
 				floatArray[ baseIndex + ( index ++ ) ] = Math.cos( l.angle );
 
-				// sample 6
-				// penumbraCos
 				floatArray[ baseIndex + ( index ++ ) ] = Math.cos( l.angle * ( 1 - l.penumbra ) );
 
-				// iesProfile
 				floatArray[ baseIndex + ( index ++ ) ] = l.iesMap ? iesTextures.indexOf( l.iesMap ) : - 1;
 
 			} else if ( l.isPointLight ) {
 
 				const worldPosition = u.setFromMatrixPosition( l.matrixWorld );
 
-				// sample 3
-				// u vector
 				floatArray[ baseIndex + ( index ++ ) ] = worldPosition.x;
 				floatArray[ baseIndex + ( index ++ ) ] = worldPosition.y;
 				floatArray[ baseIndex + ( index ++ ) ] = worldPosition.z;
 				index ++;
 
-				// sample 4
 				index += 4;
 
-				// sample 5
 				index += 1;
 
 				floatArray[ baseIndex + ( index ++ ) ] = l.decay;
@@ -2583,8 +2433,6 @@ class LightsInfoUniformStruct {
 				const targetPosition = v.setFromMatrixPosition( l.target.matrixWorld );
 				target.subVectors( worldPosition, targetPosition ).normalize();
 
-				// sample 3
-				// u vector
 				floatArray[ baseIndex + ( index ++ ) ] = target.x;
 				floatArray[ baseIndex + ( index ++ ) ] = target.y;
 				floatArray[ baseIndex + ( index ++ ) ] = target.z;
@@ -2618,7 +2466,6 @@ function copyArrayToArray( fromArray, fromStride, toArray, toStride, offset ) {
 
 	}
 
-	// scale non-float values to their normalized range
 	const count = fromArray.length / fromStride;
 	const bpe = fromArray.constructor.BYTES_PER_ELEMENT * 8;
 	let maxValue = 1.0;
@@ -2666,11 +2513,9 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 	updateAttribute( index, attr ) {
 
-		// update the texture
 		const tex = this._textures[ index ];
 		tex.updateFrom( attr );
 
-		// ensure compatibility
 		const baseImage = tex.image;
 		const image = this.image;
 		if ( baseImage.width !== image.width || baseImage.height !== image.height ) {
@@ -2679,7 +2524,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// update the image
 		const { width, height, data } = image;
 		const length = width * height * 4;
 		const offset = length * index;
@@ -2690,7 +2534,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// copy the data
 		copyArrayToArray( tex.image.data, itemSize, data, 4, offset );
 
 		this.dispose();
@@ -2700,7 +2543,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 	setAttributes( attrs ) {
 
-		// ensure the attribute count
 		const itemCount = attrs[ 0 ].count;
 		const attrsLength = attrs.length;
 		for ( let i = 0, l = attrsLength; i < l; i ++ ) {
@@ -2713,7 +2555,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// initialize all textures
 		const textures = this._textures;
 		while ( textures.length < attrsLength ) {
 
@@ -2728,14 +2569,12 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// update all textures
 		for ( let i = 0, l = attrsLength; i < l; i ++ ) {
 
 			textures[ i ].updateFrom( attrs[ i ] );
 
 		}
 
-		// determine if we need to create a new array
 		const baseTexture = textures[ 0 ];
 		const baseImage = baseTexture.image;
 		const image = this.image;
@@ -2749,7 +2588,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// copy the other texture data into the data array texture
 		const { data, width, height } = image;
 		for ( let i = 0, l = attrsLength; i < l; i ++ ) {
 
@@ -2768,7 +2606,6 @@ class FloatAttributeTextureArray extends DataArrayTexture {
 
 		}
 
-		// reset the texture
 		this.dispose();
 		this.needsUpdate = true;
 
@@ -2819,16 +2656,12 @@ function uuidSort( a, b ) {
 
 }
 
-// we must hash the texture to determine uniqueness using the encoding, as well, because the
-// when rendering each texture to the texture array they must have a consistent color space.
 function getTextureHash$1( t ) {
 
 	return `${ t.source.uuid }:${ t.colorSpace }`;
 
 }
 
-// reduce the set of textures to just those with a unique source while retaining
-// the order of the textures.
 function reduceTexturesToUniqueSources( textures ) {
 
 	const sourceSet = new Set();
@@ -2991,7 +2824,6 @@ class MaterialsTexture extends DataTexture {
 
 			const texture = material[ textureKey ] && material[ textureKey ].isTexture ? material[ textureKey ] : null;
 
-			// check if texture exists
 			if ( texture ) {
 
 				if ( texture.matrixAutoUpdate ) {
@@ -3004,13 +2836,11 @@ class MaterialsTexture extends DataTexture {
 
 				let i = 0;
 
-				// first row
 				array[ offset + i ++ ] = elements[ 0 ];
 				array[ offset + i ++ ] = elements[ 3 ];
 				array[ offset + i ++ ] = elements[ 6 ];
 				i ++;
 
-				// second row
 				array[ offset + i ++ ] = elements[ 1 ];
 				array[ offset + i ++ ] = elements[ 4 ];
 				array[ offset + i ++ ] = elements[ 7 ];
@@ -3027,7 +2857,6 @@ class MaterialsTexture extends DataTexture {
 		const dimension = Math.ceil( Math.sqrt( pixelCount ) ) || 1;
 		const { image, features } = this;
 
-		// index the list of textures based on shareable source
 		const textureLookUp = {};
 		for ( let i = 0, l = textures.length; i < l; i ++ ) {
 
@@ -3047,9 +2876,6 @@ class MaterialsTexture extends DataTexture {
 
 		const floatArray = image.data;
 
-		// on some devices (Google Pixel 6) the "floatBitsToInt" function does not work correctly so we
-		// can't encode texture ids that way.
-		// const intArray = new Int32Array( floatArray.buffer );
 
 		features.reset();
 		for ( let i = 0, l = materials.length; i < l; i ++ ) {
@@ -3066,27 +2892,20 @@ class MaterialsTexture extends DataTexture {
 
 				}
 
-				// sample 0 .rgb
 				floatArray[ index + 0 * 4 + 0 ] = m.color.r;
 				floatArray[ index + 0 * 4 + 1 ] = m.color.g;
 				floatArray[ index + 0 * 4 + 2 ] = m.color.b;
 
-				// sample 2 .a
 				floatArray[ index + 2 * 4 + 3 ] = getField( m, 'emissiveIntensity', 0.0 );
 
-				// sample 3 .rgb
 				floatArray[ index + 3 * 4 + 0 ] = m.emissive.r;
 				floatArray[ index + 3 * 4 + 1 ] = m.emissive.g;
 				floatArray[ index + 3 * 4 + 2 ] = m.emissive.b;
 
-				// sample 13 .g
-				// reusing opacity field
 				floatArray[ index + 13 * 4 + 1 ] = m.density;
 
-				// side
 				floatArray[ index + 13 * 4 + 3 ] = 0.0;
 
-				// sample 14 .b
 				floatArray[ index + 14 * 4 + 2 ] = 1 << 2;
 
 				index += MATERIAL_STRIDE;
@@ -3094,30 +2913,21 @@ class MaterialsTexture extends DataTexture {
 
 			}
 
-			// sample 0
-			// color
 			floatArray[ index ++ ] = m.color.r;
 			floatArray[ index ++ ] = m.color.g;
 			floatArray[ index ++ ] = m.color.b;
 			floatArray[ index ++ ] = getTexture( m, 'map' );
 
-			// sample 1
-			// metalness & roughness
 			floatArray[ index ++ ] = getField( m, 'metalness', 0.0 );
 			floatArray[ index ++ ] = getTexture( m, 'metalnessMap' );
 			floatArray[ index ++ ] = getField( m, 'roughness', 0.0 );
 			floatArray[ index ++ ] = getTexture( m, 'roughnessMap' );
 
-			// sample 2
-			// transmission & emissiveIntensity
-			// three.js assumes a default f0 of 0.04 if no ior is provided which equates to an ior of 1.5
 			floatArray[ index ++ ] = getField( m, 'ior', 1.5 );
 			floatArray[ index ++ ] = getField( m, 'transmission', 0.0 );
 			floatArray[ index ++ ] = getTexture( m, 'transmissionMap' );
 			floatArray[ index ++ ] = getField( m, 'emissiveIntensity', 0.0 );
 
-			// sample 3
-			// emission
 			if ( 'emissive' in m ) {
 
 				floatArray[ index ++ ] = m.emissive.r;
@@ -3134,8 +2944,6 @@ class MaterialsTexture extends DataTexture {
 
 			floatArray[ index ++ ] = getTexture( m, 'emissiveMap' );
 
-			// sample 4
-			// normals
 			floatArray[ index ++ ] = getTexture( m, 'normalMap' );
 			if ( 'normalScale' in m ) {
 
@@ -3149,16 +2957,14 @@ class MaterialsTexture extends DataTexture {
 
  			}
 
-			// clearcoat
 			floatArray[ index ++ ] = getField( m, 'clearcoat', 0.0 );
-			floatArray[ index ++ ] = getTexture( m, 'clearcoatMap' ); // sample 5
+			floatArray[ index ++ ] = getTexture( m, 'clearcoatMap' );
 
 			floatArray[ index ++ ] = getField( m, 'clearcoatRoughness', 0.0 );
 			floatArray[ index ++ ] = getTexture( m, 'clearcoatRoughnessMap' );
 
 			floatArray[ index ++ ] = getTexture( m, 'clearcoatNormalMap' );
 
-			// sample 6
 			if ( 'clearcoatNormalScale' in m ) {
 
 				floatArray[ index ++ ] = m.clearcoatNormalScale.x;
@@ -3174,8 +2980,6 @@ class MaterialsTexture extends DataTexture {
 			index ++;
 			floatArray[ index ++ ] = getField( m, 'sheen', 0.0 );
 
-			// sample 7
-			// sheen
 			if ( 'sheenColor' in m ) {
 
 				floatArray[ index ++ ] = m.sheenColor.r;
@@ -3192,15 +2996,12 @@ class MaterialsTexture extends DataTexture {
 
 			floatArray[ index ++ ] = getTexture( m, 'sheenColorMap' );
 
-			// sample 8
 			floatArray[ index ++ ] = getField( m, 'sheenRoughness', 0.0 );
 			floatArray[ index ++ ] = getTexture( m, 'sheenRoughnessMap' );
 
-			// iridescence
 			floatArray[ index ++ ] = getTexture( m, 'iridescenceMap' );
 			floatArray[ index ++ ] = getTexture( m, 'iridescenceThicknessMap' );
 
-			// sample 9
 			floatArray[ index ++ ] = getField( m, 'iridescence', 0.0 );
 			floatArray[ index ++ ] = getField( m, 'iridescenceIOR', 1.3 );
 
@@ -3208,8 +3009,6 @@ class MaterialsTexture extends DataTexture {
 			floatArray[ index ++ ] = iridescenceThicknessRange[ 0 ];
 			floatArray[ index ++ ] = iridescenceThicknessRange[ 1 ];
 
-			// sample 10
-			// specular color
 			if ( 'specularColor' in m ) {
 
 				floatArray[ index ++ ] = m.specularColor.r;
@@ -3226,17 +3025,13 @@ class MaterialsTexture extends DataTexture {
 
 			floatArray[ index ++ ] = getTexture( m, 'specularColorMap' );
 
-			// sample 11
-			// specular intensity
 			floatArray[ index ++ ] = getField( m, 'specularIntensity', 1.0 );
 			floatArray[ index ++ ] = getTexture( m, 'specularIntensityMap' );
 
-			// isThinFilm
 			const isThinFilm = getField( m, 'thickness', 0.0 ) === 0.0 && getField( m, 'attenuationDistance', Infinity ) === Infinity;
 			floatArray[ index ++ ] = Number( isThinFilm );
 			index ++;
 
-			// sample 12
 			if ( 'attenuationColor' in m ) {
 
 				floatArray[ index ++ ] = m.attenuationColor.r;
@@ -3253,11 +3048,8 @@ class MaterialsTexture extends DataTexture {
 
 			floatArray[ index ++ ] = getField( m, 'attenuationDistance', Infinity );
 
-			// sample 13
-			// alphaMap
 			floatArray[ index ++ ] = getTexture( m, 'alphaMap' );
 
-			// side & matte
 			floatArray[ index ++ ] = m.opacity;
 			floatArray[ index ++ ] = m.alphaTest;
 			if ( ! isThinFilm && m.transmission > 0.0 ) {
@@ -3282,63 +3074,45 @@ class MaterialsTexture extends DataTexture {
 
 			}
 
-			// sample 14
-			floatArray[ index ++ ] = Number( getField( m, 'matte', false ) ); // matte
-			floatArray[ index ++ ] = Number( getField( m, 'castShadow', true ) ); // shadow
-			floatArray[ index ++ ] = Number( m.vertexColors ) | ( Number( m.flatShading ) << 1 ); // vertexColors & flatShading
-			floatArray[ index ++ ] = Number( m.transparent ); // transparent
+			floatArray[ index ++ ] = Number( getField( m, 'matte', false ) );
+			floatArray[ index ++ ] = Number( getField( m, 'castShadow', true ) );
+			floatArray[ index ++ ] = Number( m.vertexColors ) | ( Number( m.flatShading ) << 1 );
+			floatArray[ index ++ ] = Number( m.transparent );
 
-			// map transform 15
 			index += writeTextureMatrixToArray( m, 'map', floatArray, index );
 
-			// metalnessMap transform 17
 			index += writeTextureMatrixToArray( m, 'metalnessMap', floatArray, index );
 
-			// roughnessMap transform 19
 			index += writeTextureMatrixToArray( m, 'roughnessMap', floatArray, index );
 
-			// transmissionMap transform 21
 			index += writeTextureMatrixToArray( m, 'transmissionMap', floatArray, index );
 
-			// emissiveMap transform 22
 			index += writeTextureMatrixToArray( m, 'emissiveMap', floatArray, index );
 
-			// normalMap transform 25
 			index += writeTextureMatrixToArray( m, 'normalMap', floatArray, index );
 
-			// clearcoatMap transform 27
 			index += writeTextureMatrixToArray( m, 'clearcoatMap', floatArray, index );
 
-			// clearcoatNormalMap transform 29
 			index += writeTextureMatrixToArray( m, 'clearcoatNormalMap', floatArray, index );
 
-			// clearcoatRoughnessMap transform 31
 			index += writeTextureMatrixToArray( m, 'clearcoatRoughnessMap', floatArray, index );
 
-			// sheenColorMap transform 33
 			index += writeTextureMatrixToArray( m, 'sheenColorMap', floatArray, index );
 
-			// sheenRoughnessMap transform 35
 			index += writeTextureMatrixToArray( m, 'sheenRoughnessMap', floatArray, index );
 
-			// iridescenceMap transform 37
 			index += writeTextureMatrixToArray( m, 'iridescenceMap', floatArray, index );
 
-			// iridescenceThicknessMap transform 39
 			index += writeTextureMatrixToArray( m, 'iridescenceThicknessMap', floatArray, index );
 
-			// specularColorMap transform 41
 			index += writeTextureMatrixToArray( m, 'specularColorMap', floatArray, index );
 
-			// specularIntensityMap transform 43
 			index += writeTextureMatrixToArray( m, 'specularIntensityMap', floatArray, index );
 
-			// alphaMap transform 45
 			index += writeTextureMatrixToArray( m, 'alphaMap', floatArray, index );
 
 		}
 
-		// check if the contents have changed
 		const hash = bufferToHash( floatArray.buffer );
 		if ( this.hash !== hash ) {
 
@@ -3392,8 +3166,6 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 
 		super( width, height, 1, textureOptions );
 
-		// manually assign the options because passing options into the
-		// constructor does not work
 		assignOptions( this.texture, textureOptions );
 
 		this.texture.setTextures = ( ...args ) => {
@@ -3402,8 +3174,6 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 
 		};
 
-		// Kubitt 27.09: обратная ссылка текстура → её цель, как three ставит остальным целям. Без неё снаружи не освободить
-		// саму цель (framebuffer + GL-текстура массива), и каждое включение фото оставляло одну текстуру в видеопамяти.
 		this.texture.renderTarget = this;
 
 		this.hashes = [ null ];
@@ -3415,14 +3185,11 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 
 	setTextures( renderer, textures, width = this.width, height = this.height ) {
 
-		// save previous renderer state
 		const prevRenderTarget = renderer.getRenderTarget();
 		const prevToneMapping = renderer.toneMapping;
 		const prevAlpha = renderer.getClearAlpha();
 		renderer.getClearColor( prevColor );
 
-		// resize the render target and ensure we don't have an empty texture
-		// render target depth must be >= 1 to avoid unbound texture error on android devices
 		const depth = textures.length || 1;
 		if ( width !== this.width || height !== this.height || this.depth !== depth ) {
 
@@ -3434,7 +3201,6 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 		renderer.setClearColor( 0, 0 );
 		renderer.toneMapping = NoToneMapping;
 
-		// render each texture into each layer of the target
 		const fsQuad = this.fsQuad;
 		const hashes = this.hashes;
 		let updated = false;
@@ -3444,7 +3210,6 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 			const hash = getTextureHash( texture );
 			if ( texture && ( hashes[ i ] !== hash || texture.isWebGLRenderTarget ) ) {
 
-				// revert to default texture transform before rendering
 				texture.matrixAutoUpdate = false;
 				texture.matrix.identity();
 
@@ -3453,11 +3218,9 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 				renderer.setRenderTarget( this, i );
 				fsQuad.render( renderer );
 
-				// restore custom texture transform
 				texture.updateMatrix();
 				texture.matrixAutoUpdate = true;
 
-				// ensure textures are not updated unnecessarily
 				hashes[ i ] = hash;
 				updated = true;
 
@@ -3465,7 +3228,6 @@ class RenderTarget2DArray extends WebGLArrayRenderTarget {
 
 		}
 
-		// reset the renderer
 		fsQuad.material.map = null;
 		renderer.setClearColor( prevColor, prevAlpha );
 		renderer.setRenderTarget( prevRenderTarget );
@@ -3506,7 +3268,7 @@ class CopyMaterial extends ShaderMaterial {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 				varying vec2 vUv;
 				void main() {
 
@@ -3516,7 +3278,7 @@ class CopyMaterial extends ShaderMaterial {
 				}
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 				uniform sampler2D map;
 				varying vec2 vUv;
 				void main() {
@@ -3531,9 +3293,6 @@ class CopyMaterial extends ShaderMaterial {
 
 }
 
-// Stratified Sampling based on implementation from hoverinc pathtracer
-// - https://github.com/hoverinc/ray-tracing-renderer
-// - http://www.pbr-book.org/3ed-2018/Sampling_and_Reconstruction/Stratified_Sampling.html
 
 function shuffle( arr, random = Math.random() ) {
 
@@ -3550,8 +3309,6 @@ function shuffle( arr, random = Math.random() ) {
 
 }
 
-// strataCount : The number of bins per dimension
-// dimensions  : The number of dimensions to generate stratified values for
 class StratifiedSampler {
 
 	constructor( strataCount, dimensions, random = Math.random ) {
@@ -3560,7 +3317,6 @@ class StratifiedSampler {
 		const strata = new Uint16Array( l );
 		let index = l;
 
-		// each integer represents a statum bin
 		for ( let i = 0; i < l; i ++ ) {
 
 			strata[ i ] = i;
@@ -3617,9 +3373,7 @@ class StratifiedSampler {
 
 }
 
-// Stratified Sampling based on implementation from hoverinc pathtracer
 
-// Stratified set of data with each tuple stratified separately and combined
 class StratifiedSamplerCombined {
 
 	constructor( strataCount, listOfDimensions, random = Math.random ) {
@@ -3683,13 +3437,11 @@ class StratifiedSamplerCombined {
 
 }
 
-// https://stackoverflow.com/questions/424292/seedable-javascript-random-number-generator
 class RandomGenerator {
 
 	constructor( seed = 0 ) {
 
-		// LCG using GCC's constants
-		this.m = 0x80000000; // 2**31;
+		this.m = 0x80000000;
 		this.a = 1103515245;
 		this.c = 12345;
 
@@ -3706,7 +3458,6 @@ class RandomGenerator {
 
 	nextFloat() {
 
-		// returns in range [0,1]
 		return this.nextInt() / ( this.m - 1 );
 
 	}
@@ -3888,9 +3639,6 @@ class BlueNoiseSamples {
 
 		}
 
-		// generate a radius in which the score will be updated under the
-		// assumption that e^-10 is insignificant enough to be the border at
-		// which we drop off.
 		const radius = ~ ~ ( Math.sqrt( 10 * 2 * ( sigma ** 2 ) ) + 1 );
 		const lookupWidth = 2 * radius + 1;
 		const lookupTable = new Float32Array( lookupWidth * lookupWidth );
@@ -3953,20 +3701,14 @@ class BlueNoiseSamples {
 
 	updateScore( x, y, multiplier ) {
 
-		// TODO: Is there a way to keep track of the highest and lowest scores here to avoid have to search over
-		// everything in the buffer?
 		const { size, score, lookupTable } = this;
 
-		// const sigma2 = sigma * sigma;
-		// const radius = Math.floor( size / 2 );
 		const radius = this.radius;
 		const lookupWidth = 2 * radius + 1;
 		for ( let px = - radius; px <= radius; px ++ ) {
 
 			for ( let py = - radius; py <= radius; py ++ ) {
 
-				// const dist2 = px * px + py * py;
-				// const value = Math.E ** ( - dist2 / ( 2 * sigma2 ) );
 
 				const lookupIndex = ( radius + py ) * lookupWidth + px + radius;
 				const value = lookupTable[ lookupIndex ];
@@ -4038,7 +3780,6 @@ class BlueNoiseGenerator {
 
 	generate() {
 
-		// http://cv.ulichney.com/papers/1993-void-cluster.pdf
 
 		const {
 			samples,
@@ -4051,7 +3792,6 @@ class BlueNoiseGenerator {
 		samples.resize( size );
 		samples.setSigma( sigma );
 
-		// 1. Randomly place the minority points.
 		const pointCount = Math.floor( size * size * majorityPointsRatio );
 		const initialSamples = samples.binaryPattern;
 
@@ -4068,7 +3808,6 @@ class BlueNoiseGenerator {
 
 		}
 
-		// 2. Remove minority point that is in densest cluster and place it in the largest void.
 		while ( true ) {
 
 			const clusterIndex = samples.findCluster();
@@ -4086,8 +3825,6 @@ class BlueNoiseGenerator {
 
 		}
 
-		// 3. PHASE I: Assign a rank to each progressively less dense cluster point and put it
-		// in the dither array.
 		const ditherArray = new Uint32Array( size * size );
 		savedSamples.copy( samples );
 
@@ -4103,8 +3840,6 @@ class BlueNoiseGenerator {
 
 		}
 
-		// 4. PHASE II: Do the same thing for the largest voids up to half of the total pixels using
-		// the initial binary pattern.
 		const totalSize = size * size;
 		rank = savedSamples.count;
 		while ( rank < totalSize / 2 ) {
@@ -4116,8 +3851,6 @@ class BlueNoiseGenerator {
 
 		}
 
-		// 5. PHASE III: Invert the pattern and finish out by assigning a rank to the remaining
-		// and iteratively removing them.
 		savedSamples.invert();
 
 		while ( rank < totalSize ) {
@@ -4220,7 +3953,7 @@ class BlueNoiseTexture extends DataTexture {
 
 }
 
-const camera_struct = /* glsl */`
+const camera_struct = `
 
 	struct PhysicalCamera {
 
@@ -4234,7 +3967,7 @@ const camera_struct = /* glsl */`
 
 `;
 
-const equirect_struct = /* glsl */`
+const equirect_struct = `
 
 	struct EquirectHdrInfo {
 
@@ -4248,7 +3981,7 @@ const equirect_struct = /* glsl */`
 
 `;
 
-const lights_struct = /* glsl */`
+const lights_struct = `
 
 	#define RECT_AREA_LIGHT_TYPE 0
 	#define CIRC_AREA_LIGHT_TYPE 1
@@ -4336,7 +4069,7 @@ const lights_struct = /* glsl */`
 
 `;
 
-const material_struct = /* glsl */ `
+const material_struct = `
 
 	struct Material {
 
@@ -4547,7 +4280,7 @@ const material_struct = /* glsl */ `
 
 `;
 
-const surface_record_struct = /* glsl */`
+const surface_record_struct = `
 
 	struct SurfaceRecord {
 
@@ -4611,7 +4344,7 @@ const surface_record_struct = /* glsl */`
 
 `;
 
-const equirect_functions = /* glsl */`
+const equirect_functions = `
 
 	// samples the the given environment map in the given direction
 	vec3 sampleEquirectColor( sampler2D envMap, vec3 direction ) {
@@ -4680,7 +4413,7 @@ const equirect_functions = /* glsl */`
 	}
 `;
 
-const light_sampling_functions = /* glsl */`
+const light_sampling_functions = `
 
 	float getSpotAttenuation( const in float coneCosine, const in float penumbraCosine, const in float angleCosine ) {
 
@@ -4897,7 +4630,7 @@ const light_sampling_functions = /* glsl */`
 
 `;
 
-const shape_sampling_functions = /* glsl */`
+const shape_sampling_functions = `
 
 	vec3 sampleHemisphere( vec3 n, vec2 uv ) {
 
@@ -4984,7 +4717,7 @@ const shape_sampling_functions = /* glsl */`
 
 `;
 
-const fresnel_functions = /* glsl */`
+const fresnel_functions = `
 
 	bool totalInternalReflection( float cosTheta, float eta ) {
 
@@ -5089,7 +4822,7 @@ const fresnel_functions = /* glsl */`
 
 `;
 
-const math_functions = /* glsl */`
+const math_functions = `
 
 	// Fast arccos approximation used to remove banding artifacts caused by numerical errors in acos.
 	// This is a cubic Lagrange interpolating polynomial for x = [-1, -1/2, 0, 1/2, 1].
@@ -5171,7 +4904,7 @@ const math_functions = /* glsl */`
 
 `;
 
-const shape_intersection_functions = /* glsl */`
+const shape_intersection_functions = `
 
 	// Finds the point where the ray intersects the plane defined by u and v and checks if this point
 	// falls in the bounds of the rectangle on that same plane.
@@ -5234,7 +4967,7 @@ const shape_intersection_functions = /* glsl */`
 
 `;
 
-const texture_sample_functions = /*glsl */`
+const texture_sample_functions = `
 
 	// add texel fetch functions for texture arrays
 	vec4 texelFetch1D( sampler2DArray tex, int layer, uint index ) {
@@ -5259,7 +4992,7 @@ const texture_sample_functions = /*glsl */`
 
 `;
 
-const util_functions = /* glsl */`
+const util_functions = `
 
 	// TODO: possibly this should be renamed something related to material or path tracing logic
 
@@ -5376,7 +5109,7 @@ const util_functions = /* glsl */`
 	}
 `;
 
-const pcg_functions = /* glsl */`
+const pcg_functions = `
 
 	// https://www.shadertoy.com/view/wltcRS
 	uvec4 WHITE_NOISE_SEED;
@@ -5434,7 +5167,7 @@ const pcg_functions = /* glsl */`
 	}
 `;
 
-const stratified_functions = /* glsl */`
+const stratified_functions = `
 
 	uniform sampler2D stratifiedTexture;
 	uniform sampler2D stratifiedOffsetTexture;
@@ -5485,18 +5218,8 @@ const stratified_functions = /* glsl */`
 
 `;
 
-/*
-wi     : incident vector or light vector (pointing toward the light)
-wo     : outgoing vector or view vector (pointing towards the camera)
-wh     : computed half vector from wo and wi
-Eval   : Get the color and pdf for a direction
-Sample : Get the direction, color, and pdf for a sample
-eta    : Greek character used to denote the "ratio of ior"
-f0     : Amount of light reflected when looking at a surface head on - "fresnel 0"
-f90    : Amount of light reflected at grazing angles
-*/
 
-const bsdf_functions = /* glsl */`
+const bsdf_functions = `
 
 	// diffuse
 	float diffuseEval( vec3 wo, vec3 wi, vec3 wh, SurfaceRecord surf, inout vec3 color ) {
@@ -5936,7 +5659,7 @@ const bsdf_functions = /* glsl */`
 
 `;
 
-const fog_functions = /* glsl */`
+const fog_functions = `
 
 	// returns the hit distance given the material density
 	float intersectFogVolume( Material material, float u ) {
@@ -5959,7 +5682,7 @@ const fog_functions = /* glsl */`
 
 `;
 
-const ggx_functions = /* glsl */`
+const ggx_functions = `
 
 	// The GGX functions provide sampling and distribution information for normals as output so
 	// in order to get probability of scatter direction the half vector must be computed and provided.
@@ -6062,7 +5785,7 @@ const ggx_functions = /* glsl */`
 
 `;
 
-const iridescence_functions = /* glsl */`
+const iridescence_functions = `
 
 	// XYZ to sRGB color space
 	const mat3 XYZ_TO_REC709 = mat3(
@@ -6198,7 +5921,7 @@ const iridescence_functions = /* glsl */`
 
 `;
 
-const sheen_functions = /* glsl */`
+const sheen_functions = `
 
 	// See equation (2) in http://www.aconty.com/pdf/s2017_pbs_imageworks_sheen.pdf
 	float velvetD( float cosThetaH, float roughness ) {
@@ -6297,7 +6020,7 @@ const sheen_functions = /* glsl */`
 
 `;
 
-const inside_fog_volume_function = /* glsl */`
+const inside_fog_volume_function = `
 
 #ifndef FOG_CHECK_ITERATIONS
 #define FOG_CHECK_ITERATIONS 30
@@ -6360,7 +6083,7 @@ bool bvhIntersectFogVolumeHit(
 
 `;
 
-const ray_any_hit_function = /* glsl */`
+const ray_any_hit_function = `
 
 	bool bvhIntersectAnyHit(
 		vec3 rayOrigin, vec3 rayDirection,
@@ -6437,7 +6160,7 @@ const ray_any_hit_function = /* glsl */`
 
 `;
 
-const attenuate_hit_function = /* glsl */`
+const attenuate_hit_function = `
 
 	// step through multiple surface hits and accumulate color attenuation based on transmissive surfaces
 	// returns true if a solid surface was hit
@@ -6617,7 +6340,7 @@ const attenuate_hit_function = /* glsl */`
 
 `;
 
-const camera_util_functions = /* glsl */`
+const camera_util_functions = `
 
 	vec3 ndcToRayOrigin( vec2 coord ) {
 
@@ -6702,7 +6425,7 @@ const camera_util_functions = /* glsl */`
 
 `;
 
-const direct_light_contribution_function = /*glsl*/`
+const direct_light_contribution_function = `
 
 	vec3 directLightContribution( vec3 worldWo, SurfaceRecord surf, RenderState state, vec3 rayOrigin ) {
 
@@ -6800,7 +6523,7 @@ const direct_light_contribution_function = /*glsl*/`
 
 `;
 
-const get_surface_record_function = /* glsl */`
+const get_surface_record_function = `
 
 	#define SKIP_SURFACE 0
 	#define HIT_SURFACE 1
@@ -7125,7 +6848,7 @@ const get_surface_record_function = /* glsl */`
 	}
 `;
 
-const render_structs = /* glsl */`
+const render_structs = `
 
 	struct Ray {
 
@@ -7176,7 +6899,7 @@ const render_structs = /* glsl */`
 
 `;
 
-const trace_scene_function = /* glsl */`
+const trace_scene_function = `
 
 	#define NO_HIT 0
 	#define SURFACE_HIT 1
@@ -7249,14 +6972,8 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 				FEATURE_BACKGROUND_MAP: 0,
 				FEATURE_FOG: 1,
 
-				// 0 = PCG
-				// 1 = Sobol
-				// 2 = Stratified List
 				RANDOM_TYPE: 2,
 
-				// 0 = Perspective
-				// 1 = Orthographic
-				// 2 = Equirectangular
 				CAMERA_TYPE: 0,
 
 				DEBUG_MODE: 0,
@@ -7270,26 +6987,22 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 
 			uniforms: {
 
-				// path trace uniforms
 				resolution: { value: new Vector2() },
 				opacity: { value: 1 },
 				bounces: { value: 10 },
 				transmissiveBounces: { value: 10 },
 				filterGlossyFactor: { value: 0 },
 
-				// camera uniforms
 				physicalCamera: { value: new PhysicalCameraUniform() },
 				cameraWorldMatrix: { value: new Matrix4() },
 				invProjectionMatrix: { value: new Matrix4() },
 
-				// scene uniforms
 				bvh: { value: new MeshBVHUniformStruct() },
 				attributesArray: { value: new AttributesTextureArray() },
 				materialIndexAttribute: { value: new UIntVertexAttributeTexture() },
 				materials: { value: new MaterialsTexture() },
 				textures: { value: new RenderTarget2DArray().texture },
 
-				// light uniforms
 				lights: { value: new LightsInfoUniformStruct() },
 				iesProfiles: { value: new RenderTarget2DArray( 360, 180, {
 					type: HalfFloatType,
@@ -7300,21 +7013,19 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 				environmentRotation: { value: new Matrix4() },
 				envMapInfo: { value: new EquirectHdrInfoUniform() },
 
-				// background uniforms
 				backgroundBlur: { value: 0.0 },
 				backgroundMap: { value: null },
 				backgroundAlpha: { value: 1.0 },
 				backgroundIntensity: { value: 1.0 },
 				backgroundRotation: { value: new Matrix4() },
 
-				// randomness uniforms
 				seed: { value: 0 },
 				sobolTexture: { value: null },
 				stratifiedTexture: { value: new StratifiedSamplesTexture() },
 				stratifiedOffsetTexture: { value: new BlueNoiseTexture( 64, 1 ) },
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 
 				varying vec2 vUv;
 				void main() {
@@ -7329,7 +7040,7 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 				#define RAY_OFFSET 1e-4
 				#define INFINITY 1e20
 
@@ -7853,7 +7564,6 @@ function* renderTask() {
 
 			for ( let x = 0; x < tilesX; x ++ ) {
 
-				// store og state
 				const ogRenderTarget = _renderer.getRenderTarget();
 				const ogAutoClear = _renderer.autoClear;
 				const ogScissorTest = _renderer.getScissorTest();
@@ -7872,9 +7582,6 @@ function* renderTask() {
 
 				}
 
-				// set the scissor and the viewport on the render target
-				// note that when using the webgl renderer set viewport the device pixel ratio
-				// is multiplied into the field causing some pixels to not be rendered
 				const reverseTy = tilesY - ty - 1;
 				_primaryTarget.scissor.set(
 					pxSubX + tx * pxTileW,
@@ -7890,21 +7597,18 @@ function* renderTask() {
 					pxSubH,
 				);
 
-				// three.js renderer takes values relative to the current pixel ratio
 				_renderer.setRenderTarget( _primaryTarget );
 				_renderer.setScissorTest( true );
 
 				_renderer.autoClear = false;
 				_fsQuad.render( _renderer );
 
-				// reset original renderer state
 				_renderer.setViewport( _ogViewport );
 				_renderer.setScissor( _ogScissor );
 				_renderer.setScissorTest( ogScissorTest );
 				_renderer.setRenderTarget( ogRenderTarget );
 				_renderer.autoClear = ogAutoClear;
 
-				// swap and blend alpha targets
 				if ( alpha ) {
 
 					blendMaterial.target1 = blendTarget1.texture;
@@ -7918,7 +7622,6 @@ function* renderTask() {
 
 				this.samples += ( 1 / totalTiles );
 
-				// round the samples value if we've finished the tiles
 				if ( x === tilesX - 1 && y === tilesY - 1 ) {
 
 					this.samples = Math.round( this.samples );
@@ -8035,8 +7738,6 @@ class PathTracingRenderer {
 			} ),
 		];
 
-		// function for listening to for triggered compilation so we can wait for compilation to finish
-		// before starting to render
 		this._compileFunction = () => {
 
 			const promise = this.compileMaterial( this._fsQuad._mesh );
@@ -8071,21 +7772,16 @@ class PathTracingRenderer {
 		material.invProjectionMatrix.copy( camera.projectionMatrixInverse );
 		material.physicalCamera.updateFrom( camera );
 
-		// Perspective camera (default)
 		let cameraType = 0;
 
-		// An orthographic projection matrix will always have the bottom right element == 1
-		// And a perspective projection matrix will always have the bottom right element == 0
 		if ( camera.projectionMatrix.elements[ 15 ] > 0 ) {
 
-			// Orthographic
 			cameraType = 1;
 
 		}
 
 		if ( camera.isEquirectCamera ) {
 
-			// Equirectangular
 			cameraType = 2;
 
 		}
@@ -8171,8 +7867,6 @@ class PathTracingRenderer {
 
 	update() {
 
-		// ensure we've updated our defines before rendering so we can ensure we
-		// can wait for compilation to finish
 		this.material.onBeforeRender();
 		if ( this.isCompiling ) {
 
@@ -8288,9 +7982,6 @@ class GradientEquirectTexture extends ProceduralEquirectTexture {
 
 }
 
-// Material that tone maps a texture before performing interpolation to prevent
-// unexpected high values during texture stretching interpolation.
-// Emulates browser image stretching
 class ClampedInterpolationMaterial extends ShaderMaterial {
 
 	get map() {
@@ -8331,7 +8022,7 @@ class ClampedInterpolationMaterial extends ShaderMaterial {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 				varying vec2 vUv;
 				void main() {
 
@@ -8341,7 +8032,7 @@ class ClampedInterpolationMaterial extends ShaderMaterial {
 				}
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 				uniform sampler2D map;
 				uniform float opacity;
 				varying vec2 vUv;
@@ -8412,7 +8103,7 @@ class CubeToEquirectMaterial extends ShaderMaterial {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 				varying vec2 vUv;
 				void main() {
 
@@ -8421,7 +8112,7 @@ class CubeToEquirectMaterial extends ShaderMaterial {
 
 				}`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 				#define ENVMAP_TYPE_CUBE_UV
 
 				uniform samplerCube envMap;
@@ -8470,7 +8161,6 @@ class CubeToEquirectGenerator {
 		const renderer = this._renderer;
 		const quad = this._quad;
 
-		// determine the dimensions if not provided
 		if ( width === null ) {
 
 			width = 4 * image.height;
@@ -8488,7 +8178,6 @@ class CubeToEquirectGenerator {
 			colorSpace: image.colorSpace,
 		} );
 
-		// prep the cube map data
 		const imageHeight = image.height;
 		const maxMip = Math.log2( imageHeight ) - 2;
 		const texelHeight = 1.0 / imageHeight;
@@ -8501,7 +8190,6 @@ class CubeToEquirectGenerator {
 		quad.material.uniforms.flipEnvMap.value = source.isRenderTargetTexture ? 1 : - 1;
 		quad.material.needsUpdate = true;
 
-		// save state and render the contents
 		const currentTarget = renderer.getRenderTarget();
 		const currentAutoClear = renderer.autoClear;
 		renderer.autoClear = true;
@@ -8510,7 +8198,6 @@ class CubeToEquirectGenerator {
 		renderer.setRenderTarget( currentTarget );
 		renderer.autoClear = currentAutoClear;
 
-		// read the data back
 		const buffer = new Uint16Array( width * height * 4 );
 		const readBuffer = new Float32Array( width * height * 4 );
 		renderer.readRenderTargetPixels( target, 0, 0, width, height, readBuffer );
@@ -8522,7 +8209,6 @@ class CubeToEquirectGenerator {
 
 		}
 
-		// produce the data texture
 		const result = new DataTexture( buffer, width, height, RGBAFormat, HalfFloatType );
 		result.minFilter = LinearMipMapLinearFilter;
 		result.magFilter = LinearFilter;
@@ -8638,7 +8324,6 @@ class WebGLPathTracer {
 
 	constructor( renderer ) {
 
-		// members
 		this._renderer = renderer;
 		this._generator = new PathTracingSceneGenerator();
 		this._pathTracer = new PathTracingRenderer( renderer );
@@ -8661,7 +8346,6 @@ class WebGLPathTracer {
 		this._previousBackground = null;
 		this._internalBackground = null;
 
-		// options
 		this.renderDelay = 100;
 		this.minSamples = 5;
 		this.fadeDuration = 500;
@@ -8689,7 +8373,6 @@ class WebGLPathTracer {
 
 		};
 
-		// initialize the scene so it doesn't fail
 		this.setScene( new Scene(), new PerspectiveCamera() );
 
 	}
@@ -8760,9 +8443,6 @@ class WebGLPathTracer {
 		const materials = this._materials;
 		const textureSize = this.textureSize;
 
-		// reduce texture sources here - we don't want to do this in the
-		// textures array because we need to pass the textures array into the
-		// material target
 		const textures = getTextures( materials );
 		material.textures.setTextures( renderer, textures, textureSize.x, textureSize.y );
 		material.materials.updateFrom( materials, textures );
@@ -8796,7 +8476,6 @@ class WebGLPathTracer {
 
 		}
 
-		// update scene background
 		material.backgroundBlur = scene.backgroundBlurriness;
 		material.backgroundIntensity = scene.backgroundIntensity ?? 1;
 		material.backgroundRotation.makeRotationFromEuler( scene.backgroundRotation ).invert();
@@ -8812,14 +8491,12 @@ class WebGLPathTracer {
 			const colorBackground = this._colorBackground;
 			if ( ! colorBackground.topColor.equals( scene.background ) ) {
 
-				// set the texture color
 				colorBackground.topColor.set( scene.background );
 				colorBackground.bottomColor.set( scene.background );
 				colorBackground.update();
 
 			}
 
-			// assign to material
 			material.backgroundMap = colorBackground;
 			material.backgroundAlpha = 1;
 
@@ -8841,7 +8518,6 @@ class WebGLPathTracer {
 
 		}
 
-		// update scene environment
 		material.environmentIntensity = scene.environment !== null ? ( scene.environmentIntensity ?? 1 ) : 0;
 		material.environmentRotation.makeRotationFromEuler( scene.environmentRotation ).invert();
 		if ( this._previousEnvironment !== scene.environment ) {
@@ -8855,9 +8531,6 @@ class WebGLPathTracer {
 
 				} else {
 
-					// TODO: Consider setting this to the highest supported bit depth by checking for
-					// OES_texture_float_linear or OES_texture_half_float_linear. Requires changes to
-					// the equirect uniform
 					material.envMapInfo.updateFrom( scene.environment );
 
 				}
@@ -8905,7 +8578,6 @@ class WebGLPathTracer {
 
 		}
 
-		// save previously used items
 		this._previousScene = scene;
 		this.scene = scene;
 		this.camera = camera;
@@ -8940,7 +8612,6 @@ class WebGLPathTracer {
 
 		}
 
-		// render the path tracing sample after enough time has passed
 		const delta = clock.getDelta() * 1e3;
 		const elapsedTime = clock.getElapsedTime() * 1e3;
 		if ( ! this.pausePathTracing && this.enablePathTracing && this.renderDelay <= elapsedTime && ! this.isCompiling ) {
@@ -8949,8 +8620,6 @@ class WebGLPathTracer {
 
 		}
 
-		// when alpha is enabled we use a manual blending system rather than
-		// rendering with a blend function
 		pathTracer.alpha = pathTracer.material.backgroundAlpha !== 1 || ! supportsFloatBlending( renderer );
 		lowResPathTracer.alpha = pathTracer.alpha;
 
@@ -8973,7 +8642,6 @@ class WebGLPathTracer {
 
 			}
 
-			// render the fallback if we haven't rendered enough samples, are paused, or are occluded
 			if ( ! this.enablePathTracing || this.samples < minSamples || quad.material.opacity < 1 ) {
 
 				if ( this.dynamicLowRes && ! this.isCompiling ) {
@@ -9006,8 +8674,6 @@ class WebGLPathTracer {
 
 				if ( quad.material.opacity < 1 ) {
 
-					// use additive blending when the low res texture is rendered so we can fade the
-					// background out while the full res fades in
 					quad.material.blending = this.dynamicLowRes ? AdditiveBlending : NormalBlending;
 
 				}
@@ -9039,7 +8705,6 @@ class WebGLPathTracer {
 
 	_updateScale() {
 
-		// update the path tracer scale if it has changed
 		if ( this.synchronizeRenderSize ) {
 
 			this._renderer.getDrawingBufferSize( _resolution );
@@ -9132,7 +8797,7 @@ class PMREMCopyMaterial extends MaterialBase {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 
 				varying vec2 vUv;
 				void main() {
@@ -9142,7 +8807,7 @@ class PMREMCopyMaterial extends MaterialBase {
 
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 
 				#include <common>
 				#include <cube_uv_reflection_fragment>
@@ -9190,16 +8855,13 @@ class BlurredEnvMapGenerator {
 
 		const { pmremGenerator, renderTarget, copyQuad, renderer } = this;
 
-		// get the pmrem target
 		const pmremTarget = pmremGenerator.fromEquirectangular( texture );
 
-		// set up the material
 		const { width, height } = texture.image;
 		renderTarget.setSize( width, height );
 		copyQuad.material.envMap = pmremTarget.texture;
 		copyQuad.material.blur = blur;
 
-		// render
 		const prevRenderTarget = renderer.getRenderTarget();
 		const prevClear = renderer.autoClear;
 
@@ -9210,7 +8872,6 @@ class BlurredEnvMapGenerator {
 		renderer.setRenderTarget( prevRenderTarget );
 		renderer.autoClear = prevClear;
 
-		// read the data back
 		const buffer = new Uint16Array( width * height * 4 );
 		const readBuffer = new Float32Array( width * height * 4 );
 		renderer.readRenderTargetPixels( renderTarget, 0, 0, width, height, readBuffer );
@@ -9229,7 +8890,6 @@ class BlurredEnvMapGenerator {
 		result.mapping = EquirectangularReflectionMapping;
 		result.needsUpdate = true;
 
-		// dispose of the now unneeded target
 		pmremTarget.dispose();
 
 		return result;
@@ -9269,7 +8929,7 @@ class DenoiseMaterial extends MaterialBase {
 
 			},
 
-			vertexShader: /* glsl */`
+			vertexShader: `
 
 				varying vec2 vUv;
 
@@ -9282,7 +8942,7 @@ class DenoiseMaterial extends MaterialBase {
 
 			`,
 
-			fragmentShader: /* glsl */`
+			fragmentShader: `
 
 				//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 				//  Copyright (c) 2018-2019 Michele Morrone
@@ -9404,6 +9064,5 @@ class FogVolumeMaterial extends MeshStandardMaterial {
 
 }
 
-// core
 
 export { BlurredEnvMapGenerator, DenoiseMaterial, DynamicPathTracingSceneGenerator, EquirectCamera, FogVolumeMaterial, GradientEquirectTexture, PathTracingRenderer, PathTracingSceneGenerator, PathTracingSceneWorker, PhysicalCamera, PhysicalPathTracingMaterial, PhysicalSpotLight, ProceduralEquirectTexture, ShapedAreaLight, WebGLPathTracer };
