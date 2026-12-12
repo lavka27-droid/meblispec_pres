@@ -222,5 +222,8 @@
  "MebliSpec PRES: Креслення А3 — виділені модулі (нічого не виділено — уся модель)": "MebliSpec PRES: A3 drawings — selected modules (nothing selected — the whole model)",
  "У моделі немає модулів для креслень А3.": "The model has no modules for A3 drawings.",
  "Папка для DXF деталей": "Folder for part DXF files",
- "Відкрити папку?": "Open the folder?"
+ "Відкрити папку?": "Open the folder?",
+ "Підписка «Пакетні креслення»": "«Batch drawings» subscription",
+ "Підписка «Пакетні креслення»…": "«Batch drawings» subscription…",
+  "Викладання на GitHub недоступне": "Uploading to GitHub is not available"
 }
